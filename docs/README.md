@@ -5,8 +5,8 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 101
-  - [Text](#text) · 31
+- [Motion effects](#motion-effects) · 102
+  - [Text](#text) · 32
   - [Interface](#interface) · 43
   - [Transitions](#transitions) · 23
   - [Light](#light) · 4
@@ -142,6 +142,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Typewriter](motion/typewriter.md) | `typewriter` | Plain typing behind a blinking caret, for prompts, form fields and drafts. |
 | [Caption Pop](motion/captions.md) | `captions` | Subtitle words pop in one at a time. The word being spoken sits on an accent pill. |
 | [Rule List](motion/rule-list.md) | `ruleList` | Rows rise out of a blur while a hairline draws under each one. |
+| [Strike Through](motion/strike.md) | `strike` | A line draws across the text, straight through or as a diagonal cross-out. |
 
 ### Interface
 
