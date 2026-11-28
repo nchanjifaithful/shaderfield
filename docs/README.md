@@ -5,9 +5,9 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 99
+- [Motion effects](#motion-effects) · 100
   - [Text](#text) · 31
-  - [Interface](#interface) · 42
+  - [Interface](#interface) · 43
   - [Transitions](#transitions) · 22
   - [Light](#light) · 4
 
@@ -189,6 +189,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Tile Pop](motion/tile-pop.md) | `tilePop` | Photo tiles pop up from small with a tint that clears. Name tiles fill top-down in steps and their text fades in. |
 | [Timeline Draw](motion/timeline.md) | `timeline` | The rule draws across, stems grow to each milestone, the boxes open and the copy settles in. |
 | [Flicker On](motion/flicker-in.md) | `flickerIn` | Tiles switch on in a scattered order, each stepping up in a few hard flickers, as the wall settles back. |
+| [Candles](motion/candles.md) | `candles` | A candlestick chart wipes in from the left. |
 
 ### Transitions
 

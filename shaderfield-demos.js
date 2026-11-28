@@ -464,6 +464,11 @@
       const q = stage(el, big, `<div data-w style="position:absolute;inset:-12%;display:grid;grid-template-columns:repeat(6,1fr);gap:0.8em;align-content:center">${th.repeat(36)}</div>`);
       return { play: once(async () => { const w = q("[data-w]"); M().play(2, t => (w.style.transform = `scale(${(1.18 - 0.18 * M().ease.out(t / 2)).toFixed(4)})`)); await M().flickerIn(w.children, { spread: 0.9 }); await wait(1.2); }) }; } });
 
+  add({ id: "candles", name: "Candles", cat: "Interface", from: "Vaulton Launch", desc: "A candlestick chart wipes in from the left.",
+    code: `Shaderfield.motion.candles(chart, { count: 30, duration: 1.3 });`,
+    build(el, big) { const q = stage(el, big, `<div style="width:min(30em,86%);display:flex;flex-direction:column;gap:0.8em"><div style="display:flex;align-items:center;gap:0.8em"><span style="font-weight:600;font-size:1.4em;letter-spacing:-0.02em">HRB / USDC</span><span style="font-weight:600;color:#22c58b;background:#22c58b1f;border-radius:0.4em;padding:0.2em 0.5em">+6.7%</span></div><div data-c style="height:${big ? 220 : 110}px;border-top:1px solid ${LINE};border-bottom:1px solid ${LINE}"></div></div>`, center);
+      return { play: once(async () => { await M().candles(q("[data-c]"), { count: big ? 30 : 22 }); await wait(0.6); }) }; } });
+
   add({ id: "blinds", name: "Blinds", cat: "Transitions", from: "Bllind Launch", desc: "Horizontal bands close from their centre lines in a ragged order, the scene swaps, and they open again.",
     code: `Shaderfield.motion.blinds(stage, { bands: 12, color: "#0ea5e9", onSwap: () => showNext() });`,
     build(el, big) { const q = stage(el, big, scene("a", "Hire on skill.", BG1, INK) + scene("b", "Bias out.", ACC, "#09090b", true, 5.6)); const flip = flipB(q);
