@@ -5,10 +5,10 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 100
+- [Motion effects](#motion-effects) · 101
   - [Text](#text) · 31
   - [Interface](#interface) · 43
-  - [Transitions](#transitions) · 22
+  - [Transitions](#transitions) · 23
   - [Light](#light) · 4
 
 ## Shaders
@@ -216,6 +216,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Circle Sweep](motion/circle-sweep.md) | `circleSweep` | Two large discs sweep in, cover the frame for the swap, then sweep out the other side. |
 | [Runway Wipe](motion/runway.md) | `runway` | The next page rises from the bottom like a curtain while its content lifts into place. |
 | [Whip Pan](motion/whip.md) | `whip` | One window whips off to the side with a speed blur as the next whips in. |
+| [Camera Path](motion/camera-path.md) | `cameraPath` | The camera glides and zooms through a list of stops, holding on each, then pulls back. |
 | [Squeeze](motion/squeeze.md) | `squeeze` | An image between two words pinches down to a sliver and the words close in around it. |
 
 ### Light
