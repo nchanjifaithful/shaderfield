@@ -474,6 +474,11 @@
     build(el, big) { const q = stage(el, big, `<div style="width:min(30em,86%);display:flex;flex-direction:column;gap:0.8em"><div style="display:flex;align-items:center;gap:0.8em"><span style="font-weight:600;font-size:1.4em;letter-spacing:-0.02em">HRB / USDC</span><span style="font-weight:600;color:#22c58b;background:#22c58b1f;border-radius:0.4em;padding:0.2em 0.5em">+6.7%</span></div><div data-c style="height:${big ? 220 : 110}px;border-top:1px solid ${LINE};border-bottom:1px solid ${LINE}"></div></div>`, center);
       return { play: once(async () => { await M().candles(q("[data-c]"), { count: big ? 30 : 22 }); await wait(0.6); }) }; } });
 
+  add({ id: "photo-flicker", name: "Photo Flicker", cat: "Interface", from: "Gridd Launch", desc: "A frame opens and flicks through photos, then tints, collapses into a pill and turns.",
+    code: `Shaderfield.motion.photoFlicker(frame, ["a.jpg", "b.jpg", "c.jpg", "d.jpg"], { tint: "#0ea5e9" });`,
+    build(el, big) { const q = stage(el, big, `<div style="display:flex;align-items:center;gap:0.5em;font-size:${big ? 2.6 : 1.7}em;font-weight:500;letter-spacing:-0.02em;white-space:nowrap"><span>to</span><div data-f style="flex:none;width:7em;height:4.6em"></div><span>all</span></div>`, center);
+      return { play: once(async () => { await M().photoFlicker(q("[data-f]"), [0, 2, 4, 6].map(i => tileBg(i)), { tint: ACC }); await wait(0.6); }) }; } });
+
   add({ id: "blinds", name: "Blinds", cat: "Transitions", from: "Bllind Launch", desc: "Horizontal bands close from their centre lines in a ragged order, the scene swaps, and they open again.",
     code: `Shaderfield.motion.blinds(stage, { bands: 12, color: "#0ea5e9", onSwap: () => showNext() });`,
     build(el, big) { const q = stage(el, big, scene("a", "Hire on skill.", BG1, INK) + scene("b", "Bias out.", ACC, "#09090b", true, 5.6)); const flip = flipB(q);
