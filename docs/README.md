@@ -5,9 +5,9 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 104
+- [Motion effects](#motion-effects) · 105
   - [Text](#text) · 32
-  - [Interface](#interface) · 45
+  - [Interface](#interface) · 46
   - [Transitions](#transitions) · 23
   - [Light](#light) · 4
 
@@ -193,6 +193,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Candles](motion/candles.md) | `candles` | A candlestick chart wipes in from the left. |
 | [Photo Flicker](motion/photo-flicker.md) | `photoFlicker` | A frame opens and flicks through photos, then tints, collapses into a pill and turns. |
 | [Tilt Glare](motion/tilt-glare.md) | `tiltGlare` | A card leans away from the pointer on a spring while a soft glare tracks it and the shadow slides the other way. |
+| [Card Fan](motion/card-fan.md) | `cardFan` | A tight pile of cards springs open into a fan on hover, overshoots a little, and gathers again. |
 
 ### Transitions
 
