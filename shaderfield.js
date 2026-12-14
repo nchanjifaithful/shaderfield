@@ -3340,6 +3340,20 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
       .then(() => sh.forEach(n => n.remove()));
   }
 
+  // Interface craft: springs that only run while something moves, and a runner that jumps to the end for reduced motion
+  const run = (dur, fn) => { if (reduced) { fn(dur); return Promise.resolve(); } return play(dur, fn); };
+  function springs(init, apply, o = {}) {
+    const w = o.frequency ?? 14, z = o.damping ?? 0.6, eps = o.epsilon ?? 0.001, x = [...init], v = x.map(() => 0), goal = [...init]; let last = 0, on = false, dead = false, waiting = [];
+    const settle = () => { on = false; goal.forEach((g, i) => { x[i] = g; v[i] = 0; }); apply(x); const w0 = waiting; waiting = []; w0.forEach(f => f()); };
+    const step = () => { if (dead) return; const t = now(), dt = Math.min(0.06, t - last), n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n; last = t;
+      for (let s = 0; s < n; s++) for (let i = 0; i < x.length; i++) { v[i] += (w * w * (goal[i] - x[i]) - 2 * z * w * v[i]) * h; x[i] += v[i] * h; }
+      if (x.some((a, i) => Math.abs(goal[i] - a) > eps || Math.abs(v[i]) > eps * w)) { apply(x); rafFx(step); } else settle(); };
+    apply(x);
+    return { to(g) { if (dead) return Promise.resolve(); g.forEach((a, i) => { if (a != null) goal[i] = a; }); if (reduced) { settle(); return Promise.resolve(); }
+      if (!on) { on = true; last = now(); rafFx(step); } return new Promise(r => waiting.push(r)); }, stop() { dead = true; waiting.forEach(f => f()); waiting = []; } };
+  }
+  const listen = (el, map) => { for (const k in map) el.addEventListener(k, map[k]); return () => { for (const k in map) el.removeEventListener(k, map[k]); }; };
+
   const css = (c) => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`;
   window.Shaderfield = { version: "2.0.0", textPanel, EFFECTS, ORDER, PALETTES, Field, mount, css, motion: { typeIn, curtain, revealWords, springFollow, rise, lineRise, cycleWords, cut, typeLines, countUp, tick, bars, focusCard, pressable, signalBars, tabMorph, maskedScroll, iris, drawFrame, drawLine, stripes, cameraPush, flash, radialReveal, penTrail, underlayReveal, typeSwap, rollWords, solve, lyricFlow, bracketHop, colorIndex, discStack, pop, shock, spectrumRing, shine, typingDots, bracketCursor, glowText, neonType, focusPull, trackIn, clickCursor, scanBeam, wire, glowHub, traceBorder, pickFocus, lockClick, pushThrough, glyphWrite, slamIn, kinetic, splitTone, colorWave, converge, slotRoll, captions, wordTrail, marquee, underlineCycle, pillWords, squareReveal, centerSplit, typewriter, ruleList, strike, odometer, toastStack, dotMorph, coverflow, cardDrift, morph, flipCard, progressButton, liveFeed, faceScan, coinPill, streak, nodeMap, dragSwap, waveform, promptSend, swatches, tilePop, timeline, flickerIn, candles, toggle, stepList, photoFlicker, blinds, columnWipe, blockWipe, doors, beamWipe, markExpand, circleFlood, runway, whip, circleSweep, cameraPath, squeeze, ignite, ease: EZ, play, loop: loopFx, TYPE_MODES: Object.keys(TYPE_MODES) } };
 })();
