@@ -5,9 +5,9 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 107
+- [Motion effects](#motion-effects) · 108
   - [Text](#text) · 32
-  - [Interface](#interface) · 48
+  - [Interface](#interface) · 49
   - [Transitions](#transitions) · 23
   - [Light](#light) · 4
 
@@ -196,6 +196,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Card Fan](motion/card-fan.md) | `cardFan` | A tight pile of cards springs open into a fan on hover, overshoots a little, and gathers again. |
 | [Avatar Lift](motion/avatar-lift.md) | `avatarLift` | The hovered face in an overlapping row rises on a spring and its neighbours rise a little with it. |
 | [Arrow Open](motion/arrow-open.md) | `arrowOpen` | A resting chevron slides forward and a shaft draws in behind it, so it becomes an arrow on hover. |
+| [Digit Pop](motion/digit-pop.md) | `digitPop` | Only the digits that changed leave through a blur, and the new ones pop in one after another. |
 
 ### Transitions
 
