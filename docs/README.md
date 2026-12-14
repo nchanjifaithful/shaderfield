@@ -5,9 +5,9 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 110
+- [Motion effects](#motion-effects) · 111
   - [Text](#text) · 32
-  - [Interface](#interface) · 51
+  - [Interface](#interface) · 52
   - [Transitions](#transitions) · 23
   - [Light](#light) · 4
 
@@ -199,6 +199,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Digit Pop](motion/digit-pop.md) | `digitPop` | Only the digits that changed leave through a blur, and the new ones pop in one after another. |
 | [State Swap](motion/state-swap.md) | `stateSwap` | A status label blurs up and away, the next one sharpens in from below, and the width eases between them. |
 | [Icon Swap](motion/icon-swap.md) | `iconSwap` | The outgoing icon shrinks into a blur while the next one grows out of it. |
+| [Check Draw](motion/check-draw.md) | `checkDraw` | A checkbox squeezes, fills with colour and its check draws itself. |
 
 ### Transitions
 
