@@ -5,9 +5,9 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 116
+- [Motion effects](#motion-effects) · 117
   - [Text](#text) · 32
-  - [Interface](#interface) · 57
+  - [Interface](#interface) · 58
   - [Transitions](#transitions) · 23
   - [Light](#light) · 4
 
@@ -205,6 +205,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Input Dissolve](motion/input-dissolve.md) | `inputDissolve` | Clearing a field lifts each word off into a blur over a fading shadow, then the placeholder comes in. |
 | [Toast](motion/toast.md) | `toast` | A notice floats up out of a blur, holds, then leaves faster than it arrived. |
 | [Skeleton](motion/skeleton.md) | `skeleton` | Placeholder bones are measured from the real content, shimmer while it loads, then cross-fade into it through a blur. |
+| [Menu Morph](motion/menu-morph.md) | `menuMorph` | A round button grows into its own menu from the corner it sits in. |
 
 ### Transitions
 
