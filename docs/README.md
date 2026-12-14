@@ -5,11 +5,11 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 119
+- [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
   - [Transitions](#transitions) · 23
-  - [Light](#light) · 4
+  - [Light](#light) · 5
 
 ## Shaders
 
@@ -245,3 +245,4 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Impact Glow](motion/glow-hub.md) | `glowHub` | A halo behind an element flares each time something lands. |
 | [Border Comet](motion/trace-border.md) | `traceBorder` | A glowing comet races around a border, in one colour or a blend of hues. |
 | [Glass Ignite](motion/ignite.md) | `ignite` | A hollow glass shape blurs in, flares as a sheen sweeps across it, then cools to a thin glowing outline. |
+| [Organic Shimmer](motion/organic-shimmer.md) | `organicShimmer` | A loading surface where soft hues drift and light up the edges as a wide band passes corner to corner. |
