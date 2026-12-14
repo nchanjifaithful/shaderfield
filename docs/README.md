@@ -5,9 +5,9 @@
 Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Motion effects](#motion-effects) · 113
+- [Motion effects](#motion-effects) · 114
   - [Text](#text) · 32
-  - [Interface](#interface) · 54
+  - [Interface](#interface) · 55
   - [Transitions](#transitions) · 23
   - [Light](#light) · 4
 
@@ -202,6 +202,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Check Draw](motion/check-draw.md) | `checkDraw` | A checkbox squeezes, fills with colour and its check draws itself. |
 | [Like Burst](motion/like-burst.md) | `likeBurst` | An outlined heart squeezes, pops back filled, and throws off a ring of scattered particles. |
 | [Error Shake](motion/error-shake.md) | `errorShake` | A field shakes with each swing smaller than the last while its border and message turn red. |
+| [Input Dissolve](motion/input-dissolve.md) | `inputDissolve` | Clearing a field lifts each word off into a blur over a fading shadow, then the placeholder comes in. |
 
 ### Transitions
 
