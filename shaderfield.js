@@ -1916,7 +1916,9 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
     if (t.v !== v || video) {
       if (video && src.readyState < 2) return;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      if (src._sfBad) return;
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+      catch (err) { src._sfBad = true; console.warn("[shaderfield] this image, video or canvas cannot be read: " + err.message); return; }
       const mip = SHARED.gl2 && !src._sfNoMip;
       if (mip) gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
@@ -2122,7 +2124,8 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
       if (c.paused || c.held) continue;
       if (!c.fixed) { const r = c.el.getBoundingClientRect(); if (r.width === 0 || r.bottom < -120 || r.top > innerHeight + 120 || r.right < 0 || r.left > innerWidth) continue; }
       if (!(reduced && c.respectReducedMotion)) c.clock += dt * (c.params.speed ?? 1);
-      c.render(c.clock, true);
+      // one failing field must not stop the others on the page
+      try { c.render(c.clock, true); } catch (err) { c.paused = true; console.error("[shaderfield] " + c.id + " stopped", err); }
     }
   }
   const defaults = (e) => Object.fromEntries(e.params.map(p => [p.key, p.def]));
