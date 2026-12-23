@@ -2243,15 +2243,18 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
       connectedCallback() {
         if (!this.style.display) this.style.display = "block";
         if (this.f) return;
+        this.f = mount(this, { effect: this.getAttribute("effect") || "current", palette: this.getAttribute("palette"), params: this.attrParams(), interactive: this.hasAttribute("interactive"), text: this.getAttribute("text") ?? undefined, over: this.getAttribute("over") });
+        if (this.getAttribute("src")) this.f.setSource(this.getAttribute("src"));
+      }
+      attrParams() {
         const params = {};
         for (const k of new Set(["speed", ...Object.values(EFFECTS).flatMap(e => e.params.map(p => p.key))])) { const v = parseFloat(this.getAttribute(k)); if (!isNaN(v)) params[k] = v; }
-        this.f = mount(this, { effect: this.getAttribute("effect") || "current", palette: this.getAttribute("palette"), params, interactive: this.hasAttribute("interactive"), text: this.getAttribute("text") ?? undefined, over: this.getAttribute("over") });
-        if (this.getAttribute("src")) this.f.setSource(this.getAttribute("src"));
+        return params;
       }
       disconnectedCallback() { this.f && this.f.destroy(); this.f = null; }
       attributeChangedCallback(n, o, v) {
         if (!this.f || o === v) return;
-        if (n === "effect") this.f.setEffect(v, this.getAttribute("palette"));
+        if (n === "effect") this.f.setEffect(v, this.getAttribute("palette"), this.attrParams());
         else if (n === "palette") this.f.setPalette(v);
         else if (n === "text") this.f.setText(v);
         else if (n === "src") this.f.setSource(v);
