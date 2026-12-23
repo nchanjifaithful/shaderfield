@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Components: 31 shaders and 120 motion effects | Shaderfield</title>
-<meta name="description" content="Browse, tune and copy 31 live shaders and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<title>Components: 31 shaders, 1 style and 120 motion effects | Shaderfield</title>
+<meta name="description" content="Browse, tune and copy 31 live shaders, 1 style and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <link rel="canonical" href="https://shaderfield.pages.dev/components.html">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#09090b">
@@ -15,16 +15,16 @@
 <link rel="manifest" href="./site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shaderfield">
-<meta property="og:title" content="Components: 31 shaders and 120 motion effects | Shaderfield">
-<meta property="og:description" content="Browse, tune and copy 31 live shaders and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<meta property="og:title" content="Components: 31 shaders, 1 style and 120 motion effects | Shaderfield">
+<meta property="og:description" content="Browse, tune and copy 31 live shaders, 1 style and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <meta property="og:url" content="https://shaderfield.pages.dev/components.html">
 <meta property="og:image" content="https://shaderfield.pages.dev/assets/social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Shaderfield: live shaders and motion effects for websites and video">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Components: 31 shaders and 120 motion effects | Shaderfield">
-<meta name="twitter:description" content="Browse, tune and copy 31 live shaders and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<meta name="twitter:title" content="Components: 31 shaders, 1 style and 120 motion effects | Shaderfield">
+<meta name="twitter:description" content="Browse, tune and copy 31 live shaders, 1 style and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <meta name="twitter:image" content="https://shaderfield.pages.dev/assets/social-preview.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Shaderfield components","url":"https://shaderfield.pages.dev/components.html","isPartOf":{"@type":"WebSite","name":"Shaderfield","url":"https://shaderfield.pages.dev/"}}</script>
 <script src="./support.js"></script>
@@ -33,7 +33,7 @@
 <noscript>
   <main style="max-width:720px;margin:0 auto;padding:48px 24px;font-family:Helvetica,Arial,sans-serif;color:#f2f2f4;background:#09090b">
     <h1>Shaderfield components</h1>
-    <p>Browse, tune and copy 31 live shaders and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.</p>
+    <p>Browse, tune and copy 31 live shaders, 1 style and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.</p>
     <ul>
       <li><a href="./index.html">Home</a></li>
       <li><a href="./components.html">Components: shaders, text, interface, transitions and light</a></li>
@@ -59,7 +59,7 @@ a,button,label,code{transition:color .2s ease,background-color .2s ease,box-shad
 
 input::placeholder{color:#6f717b;}
 </style>
-<script src="./shaderfield.js?v=3.1.1"></script>
+<script src="./shaderfield.js?v=3.2.0"></script>
 <script src="./shaderfield-glass.js?v=3.1.0"></script>
 <script src="./shaderfield-demos.js?v=3.1.0"></script>
 </helmet>
@@ -96,6 +96,12 @@ input::placeholder{color:#6f717b;}
         </sc-for>
       </div>
       <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_styles }}" aria-expanded="{{ open_styles }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_styles }});transition:transform .18s;">▸</span><span>Styles</span></span><span>{{ styleCount }}</span></button>
+        <sc-for list="{{ styleNav }}" as="n" hint-placeholder-count="4">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
         <button onClick="{{ toggle_text }}" aria-expanded="{{ open_text }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_text }});transition:transform .18s;">▸</span><span>Text</span></span><span>{{ textCount }}</span></button>
         <sc-for list="{{ textNav }}" as="n" hint-placeholder-count="9">
           <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
@@ -126,7 +132,7 @@ input::placeholder{color:#6f717b;}
       <div style="display:{{ showAll }};">
         <div style="display:flex;flex-direction:column;gap:14px;max-width:680px;margin-bottom:28px;">
           <h2 style="margin:0;font-weight:400;font-size:clamp(34px,4vw,48px);letter-spacing:-0.035em;line-height:1;">Components</h2>
-          <p style="margin:0;color:#a4a6b0;font-size:15.5px;line-height:1.55;text-wrap:pretty;">Live shaders and motion effects for websites and video. Hover a preview to play with it. Open one to adjust it and copy the code, the AI prompt or a video render.</p>
+          <p style="margin:0;color:#a4a6b0;font-size:15.5px;line-height:1.55;text-wrap:pretty;">Live shaders, styles and motion effects for websites and video. Hover a preview to play with it. Open one to adjust it and copy the code, the AI prompt or a video render.</p>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -199,7 +205,7 @@ input::placeholder{color:#6f717b;}
 
       <div style="display:{{ showShader }};flex-direction:column;gap:22px;">
         <div style="display:flex;flex-direction:column;gap:12px;">
-          <span style="display:flex;flex-wrap:wrap;gap:6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#7d7f89;"><button onClick="{{ goAll }}" style="all:unset;cursor:pointer;" style-hover="color:#7dd3fc;">Components</button><span>/</span><button onClick="{{ goShaders }}" style="all:unset;cursor:pointer;" style-hover="color:#7dd3fc;">Shaders</button><span>/</span><span style="color:#c9cad1;">{{ labName }}</span></span>
+          <span style="display:flex;flex-wrap:wrap;gap:6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#7d7f89;"><button onClick="{{ goAll }}" style="all:unset;cursor:pointer;" style-hover="color:#7dd3fc;">Components</button><span>/</span><button onClick="{{ goLabCat }}" style="all:unset;cursor:pointer;" style-hover="color:#7dd3fc;">{{ labCat }}</button><span>/</span><span style="color:#c9cad1;">{{ labName }}</span></span>
           <h2 style="margin:0;font-weight:400;font-size:clamp(34px,4vw,48px);letter-spacing:-0.035em;line-height:1;">{{ labName }}</h2>
           <p style="margin:0;color:#a4a6b0;font-size:15.5px;line-height:1.55;max-width:640px;">{{ labDesc }}</p>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -219,6 +225,14 @@ input::placeholder{color:#6f717b;}
             </sc-if>
           </div>
           <div style="flex:1 1 260px;max-width:100%;display:flex;flex-direction:column;gap:20px;padding:18px;border-radius:12px;background:#111114;outline:1px solid rgba(242,242,244,0.08);box-sizing:border-box;">
+            <div style="display:{{ showSources }};flex-direction:column;gap:10px;">
+              <span style="font-family:'Geist Mono',monospace;font-size:11px;color:#a4a6b0;">Source · {{ sourceName }}</span>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <sc-for list="{{ sources }}" as="o" hint-placeholder-count="0">
+                  <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;font-size:12.5px;border:1px solid {{ o.border }};color:{{ o.color }};" style-hover="color:#7dd3fc;">{{ o.label }}</button>
+                </sc-for>
+              </div>
+            </div>
             <div style="display:flex;flex-direction:column;gap:10px;">
               <span style="font-family:'Geist Mono',monospace;font-size:11px;color:#a4a6b0;">Palette · {{ palette }}</span>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -467,10 +481,12 @@ const MOTION = [
 ];
 const HERO_MS = 8000;
 const CATS = ["Text", "Interface", "Transitions", "Light"];
+// What a style can be applied to in the lab: [id, label, field options, file name or text used in the copied code]
+const SOURCES = [["default", "Default", {}], ["photo", "Photo", { source: "./assets/assemble-default.jpg" }], ["text", "Text", { text: "Shader|field" }], ["skein", "Woven Lines", { over: "skein" }], ["aurora", "Aurora", { over: "aurora" }], ["horizon", "Synth Valley", { over: "horizon" }], ["globe", "Dot Globe", { over: "globe" }]];
 const CURTAIN_COLORS = ["#3b82f6", "#ff7333", "#2edb9e", "#f2f2f4"];
 const ACCENTS = [["Blue", "#0ea5e9", "#e0f2fe"], ["Green", "#34d399", "#d1fae5"], ["Violet", "#a78bfa", "#ede9fe"], ["Amber", "#fbbf24", "#fef3c7"], ["Rose", "#fb7185", "#ffe4e6"], ["White", "#f2f2f4", "#ffffff"]];
 class Component extends DCLogic {
-  state = { ready: false, view: "all", filter: "all", query: "", effect: "current", palette: "plasma", params: {}, tab: "web", aiTarget: "web", mTab: "code", accent: "#0ea5e9", closed: {}, heroId: "current", heroCycle: 0, tick: -1, copied: false, rec: null, typeMode: "decode", face: 0, mtFace: 0, curtainColor: "#3b82f6", curtainCols: 22, revealP: 1, springK: 0.18, springD: 0.72 };
+  state = { ready: false, view: "all", filter: "all", query: "", effect: "current", palette: "plasma", params: {}, source: "default", fileName: "", tab: "web", aiTarget: "web", mTab: "code", accent: "#0ea5e9", closed: {}, heroId: "current", heroCycle: 0, tick: -1, copied: false, rec: null, typeMode: "decode", face: 0, mtFace: 0, curtainColor: "#3b82f6", curtainCols: 22, revealP: 1, springK: 0.18, springD: 0.72 };
   heroRef = React.createRef(); labRef = React.createRef(); shellRef = React.createRef(); searchRef = React.createRef();
   typeRef = React.createRef(); curtainRef = React.createRef(); revealRef = React.createRef(); springAreaRef = React.createRef(); springDotRef = React.createRef();
   mtTypeRef = React.createRef(); mtCurtainRef = React.createRef(); mtRevealRef = React.createRef(); mtSpringAreaRef = React.createRef(); mtSpringDotRef = React.createRef();
@@ -534,13 +550,38 @@ class Component extends DCLogic {
     if (Math.abs(window.scrollY - top) > 4) window.scrollTo({ top, behavior: "smooth" });
   }
   setView(v) {
-    if (this.SF.EFFECTS[v]) { this.lab.setEffect(v); this.setState({ view: v, effect: v, palette: this.lab.palette, params: { ...this.lab.params } }); }
+    if (this.SF.EFFECTS[v]) { this.lab.setEffect(v); this.applySource(this.isStyle(v) ? this.state.source : "default"); this.setState({ view: v, effect: v, palette: this.lab.palette, params: { ...this.lab.params } }); }
     else this.setState({ view: v });
     this.scrollShell();
     if (this.demoById(v)) setTimeout(() => this.mountDemo(v), 40);
     else if (this.demoInst) { this.demoInst.stop && this.demoInst.stop(); this.demoInst = null; }
     if (v === "type") setTimeout(() => this.runType(), 60);
     if (v === "reveal") setTimeout(() => this.playReveal(), 60);
+  }
+  isStyle(id) { return this.SF.STYLES.includes(id); }
+  applySource(id) {
+    const o = id === "file" ? { source: this.fileUrl } : (SOURCES.find(s => s[0] === id) || SOURCES[0])[2];
+    this.lab.setSource(o.source || null).setOver(o.over || null).setText(o.text);
+    if (id === "photo") this.lab.set("focus", 0);   // keeps the head in frame
+  }
+  setSource(id) {
+    this.applySource(id); this.setState({ source: id, params: { ...this.lab.params } });
+  }
+  openFile() {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*,video/*";
+    i.onchange = () => {
+      const f = i.files[0]; if (!f) return; if (this.fileUrl) URL.revokeObjectURL(this.fileUrl);
+      this.fileUrl = URL.createObjectURL(f) + "#" + encodeURIComponent(f.name); this.setState({ fileName: f.name }); this.setSource("file");
+    };
+    i.click();
+  }
+  // The chosen source as an HTML attribute, a mount option and a sentence for the prompts
+  sourceCode() {
+    const { effect, source, fileName } = this.state, esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;"); if (!this.isStyle(effect) || source === "default") return { attr: "", opt: "", say: "" };
+    if (source === "photo" || source === "file") { const f = source === "photo" ? "photo.jpg" : fileName; return { attr: ` src="${esc(f)}"`, opt: `\n  source: ${JSON.stringify(f)},`, say: ` It styles ${f}: use the project's own image or video path there.` }; }
+    const o = SOURCES.find(s => s[0] === source)[2];
+    if (o.text) return { attr: ` text="${esc(o.text)}"`, opt: `\n  text: ${JSON.stringify(o.text)},`, say: " Replace the text with the project's own words. A | starts a new line." };
+    return { attr: ` over="${o.over}"`, opt: `\n  over: "${o.over}",`, say: ` It styles the ${this.SF.EFFECTS[o.over].name} shader.` };
   }
   setParam(k, v) { this.lab.set(k, v); this.setState(s => ({ params: { ...s.params, [k]: v } })); }
   accent() { const p = this.SF.PALETTES[this.state.palette]; return [this.SF.css(p[2]), this.SF.css(p[3])]; }
@@ -573,15 +614,15 @@ class Component extends DCLogic {
   }
   code() {
     const { effect, palette, tab, aiTarget } = this.state, e = this.SF.EFFECTS[effect];
-    const list = this.paramList();
+    const list = this.paramList(), sc = this.sourceCode(), noun = this.isStyle(effect) ? "style" : "shader";
     const attrs = list.map(([p, v]) => `${p.key}="${this.fmt(v, p)}"`);
     const lines = []; for (let i = 0; i < attrs.length; i += 4) lines.push("  " + attrs.slice(i, i + 4).join(" "));
-    const tag = `<shader-field\n  effect="${effect}" palette="${palette}" interactive\n${lines.join("\n")}\n  style="position:absolute; inset:0"></shader-field>`;
+    const tag = `<shader-field\n  effect="${effect}" palette="${palette}"${sc.attr} interactive\n${lines.join("\n")}\n  style="position:absolute; inset:0"></shader-field>`;
     const obj = "{ " + list.map(([p, v]) => `${p.key}: ${this.fmt(v, p)}`).join(", ") + " }";
     if (tab === "web") return `${SCRIPT_TAG}\n\n<section style="position:relative">\n${tag.replace(/^/gm, "  ")}\n  <!-- your content, layered above -->\n</section>`;
-    if (tab === "video") return `// Frame-accurate render for Remotion, Motion Canvas or any frame loop\nconst field = Shaderfield.mount(el, {\n  effect: "${effect}",\n  palette: "${palette}",\n  autoplay: false,\n  interactive: false,\n  params: ${obj}\n});\n\n// on every frame (same time in, same frame out)\nfield.render(frame / fps);`;
-    if (aiTarget === "web") return `Add an animated ${e.name} shader background to the hero section of this site using Shaderfield.\n\n1. shaderfield.js is in the project root. It is a single dependency-free file. Load it once with ${SCRIPT_TAG} before </body>.\n2. Make the hero position: relative and insert this element as its first child so it fills the hero behind the content:\n\n${tag}\n\n3. Keep all hero content above it (position: relative; z-index: 1). If any text over the shader falls below 4.5:1 contrast, add a dark gradient scrim between the shader and the text. Do not dim the shader itself.\n4. Keep these parameter values exactly. Do not add new libraries.\n5. The element already pauses when off-screen and shows a still frame for prefers-reduced-motion users, so no extra handling is needed.`;
-    return `Create a 1920×1080 background plate with the Shaderfield ${e.name} shader for a motion video.\n\nSetup: shaderfield.js is in the project. In a Remotion composition (or any frame-by-frame renderer), create a full-frame div, then:\n\nconst field = Shaderfield.mount(div, {\n  effect: "${effect}", palette: "${palette}", autoplay: false, interactive: false,\n  params: ${obj}\n});\n\nOn every frame call field.render(frame / fps) so renders are deterministic. Do not use requestAnimationFrame or wall-clock time.\n\nTo ramp energy over a scene, interpolate a param per frame before rendering, e.g. field.set("speed", value). Keep titles above the plate with enough contrast, and keep these values unless I ask for changes.`;
+    if (tab === "video") return `// Frame-accurate render for Remotion, Motion Canvas or any frame loop\nconst field = Shaderfield.mount(el, {\n  effect: "${effect}",${sc.opt}\n  palette: "${palette}",\n  autoplay: false,\n  interactive: false,\n  params: ${obj}\n});\n\n// on every frame (same time in, same frame out)\nfield.render(frame / fps);`;
+    if (aiTarget === "web") return `Add an animated ${e.name} ${noun} background to the hero section of this site using Shaderfield.${sc.say}\n\n1. shaderfield.js is in the project root. It is a single dependency-free file. Load it once with ${SCRIPT_TAG} before </body>.\n2. Make the hero position: relative and insert this element as its first child so it fills the hero behind the content:\n\n${tag}\n\n3. Keep all hero content above it (position: relative; z-index: 1). If any text over the shader falls below 4.5:1 contrast, add a dark gradient scrim between the shader and the text. Do not dim the shader itself.\n4. Keep these parameter values exactly. Do not add new libraries.\n5. The element already pauses when off-screen and shows a still frame for prefers-reduced-motion users, so no extra handling is needed.`;
+    return `Create a 1920×1080 background plate with the Shaderfield ${e.name} ${noun} for a motion video.${sc.say}\n\nSetup: shaderfield.js is in the project. In a Remotion composition (or any frame-by-frame renderer), create a full-frame div, then:\n\nconst field = Shaderfield.mount(div, {\n  effect: "${effect}", palette: "${palette}",${sc.opt.replace(/\n\s*/, " ")} autoplay: false, interactive: false,\n  params: ${obj}\n});\n\nOn every frame call field.render(frame / fps) so renders are deterministic. Do not use requestAnimationFrame or wall-clock time.\n\nTo ramp energy over a scene, interpolate a param per frame before rendering, e.g. field.set("speed", value). Keep titles above the plate with enough contrast, and keep these values unless I ask for changes.`;
   }
   motionCode(id) {
     const S = this.state;
@@ -640,7 +681,7 @@ class Component extends DCLogic {
       mtCurtainBg: S.mtFace ? S.curtainColor : "#16161a", mtCurtainInk: S.mtFace ? "#09090b" : ink, mtCurtainWord: S.mtFace ? "After" : "Before",
       curtainBg: S.face ? S.curtainColor : "#16161a", curtainInk: S.face ? "#09090b" : ink, curtainLabel: S.face ? "Scene 02" : "Scene 01", curtainWord: S.face ? "After" : "Before",
     };
-    if (!ready) return { ...base, showShader: "none", heroDock: [], startNav: [], shaderNav: [], textNav: [], uiNav: [], transNav: [], lightNav: [], mTabs: [], accentSwatches: [], demoTiles: [], showDemo: "none", filters: [], shaderTiles: [], labTags: [], palettes: [], sliders: [], tabs: [], subTabs: [], typeModes: [], propRows: [], apiRows: [], curtainColors: [], code: "", tileType: "flex", tileCurtain: "flex", tileReveal: "flex", tileSpring: "flex", emptyDisplay: "none" };
+    if (!ready) return { ...base, showShader: "none", heroDock: [], startNav: [], shaderNav: [], styleNav: [], sources: [], showSources: "none", textNav: [], uiNav: [], transNav: [], lightNav: [], mTabs: [], accentSwatches: [], demoTiles: [], showDemo: "none", filters: [], shaderTiles: [], labTags: [], palettes: [], sliders: [], tabs: [], subTabs: [], typeModes: [], propRows: [], apiRows: [], curtainColors: [], code: "", tileType: "flex", tileCurtain: "flex", tileReveal: "flex", tileSpring: "flex", emptyDisplay: "none" };
     const E = SF.EFFECTS, O = SF.ORDER, e = E[S.effect];
     const num = (i) => String(i + 1).padStart(2, "0");
     const q = S.query.trim().toLowerCase();
@@ -648,7 +689,7 @@ class Component extends DCLogic {
     const navItem = (id, name, meta, show) => ({ name, meta, display: show ? "flex" : "none", pick: () => this.setView(id), bg: S.view === id ? "#1b1b20" : "transparent", color: S.view === id ? "#ffffff" : mute });
     const DEMOS = window.SFDemos || [];
     const ALLM = [...MOTION, ...DEMOS];
-    const shaderShown = O.filter(id => match(E[id].name, E[id].desc, "shaders"));
+    const Y = SF.STYLES, shaderShown = [...O.filter(id => match(E[id].name, E[id].desc, "shaders")), ...Y.filter(id => match(E[id].name, E[id].desc, "styles"))], isStyle = Y.includes(S.effect);
     const motionShown = ALLM.filter(m => match(m.name, m.desc, m.cat));
     const navQ = (name, desc) => !q || (name + " " + desc).toLowerCase().includes(q);
     const CK = { Text: "text", Interface: "ui", Transitions: "trans", Light: "light" };
@@ -674,16 +715,20 @@ class Component extends DCLogic {
       heroPrev: () => { this.setHero(O[(O.indexOf(S.heroId) - 1 + O.length) % O.length]); },
       heroNext: () => { this.setHero(O[(O.indexOf(S.heroId) + 1) % O.length]); },
       heroOpen: () => this.setView(S.heroId),
-      startNav: [navItem("all", "Browse all", String(O.length + ALLM.length), true), navItem("install", "Installation", "", true)],
+      startNav: [navItem("all", "Browse all", String(O.length + Y.length + ALLM.length), true), navItem("install", "Installation", "", true)],
       shaderNav: O.map(id => navItem(id, E[id].name, E[id].kind === "GLSL" ? "GL" : E[id].kind === "WebGL 3D" ? "3D" : "2D", (q || !S.closed.shaders) && navQ(E[id].name, E[id].desc))),
+      styleNav: Y.map(id => navItem(id, E[id].name, "", (q || !S.closed.styles) && navQ(E[id].name, E[id].desc))), styleCount: String(Y.length),
+      showSources: on(isStyle, "flex"), sourceName: S.source === "file" ? S.fileName : (SOURCES.find(s => s[0] === S.source) || SOURCES[0])[1],
+      sources: isStyle ? [...SOURCES.map(([id, label]) => [id, label, () => this.setSource(id)]), ["file", "Your file…", () => this.openFile()]].map(([id, label, pick]) => ({ label, pick, on: S.source === id ? "true" : "false", border: S.source === id ? ink : "rgba(242,242,244,0.2)", color: S.source === id ? ink : mute })) : [],
+      labCat: isStyle ? "Styles" : "Shaders", goLabCat: () => this.goCat(isStyle ? "styles" : "shaders"),
       textNav: catNav("Text"), uiNav: catNav("Interface"), transNav: catNav("Transitions"), lightNav: catNav("Light"), lightCount: String(ALLM.filter(m => m.cat === "Light").length),
       shaderCount: String(O.length), textCount: String(ALLM.filter(m => m.cat === "Text").length), uiCount: String(ALLM.filter(m => m.cat === "Interface").length), transCount: String(ALLM.filter(m => m.cat === "Transitions").length),
-      filters: [["all", "All", O.length + ALLM.length], ["shaders", "Shaders", O.length], ...CATS.map(c => [c, c, ALLM.filter(m => m.cat === c).length])].map(([k, n, c]) => ({ name: n, count: String(c), pick: () => this.setState({ filter: k }), bg: S.filter === k ? ink : "transparent", color: S.filter === k ? "#09090b" : ink })),
+      filters: [["all", "All", O.length + Y.length + ALLM.length], ["shaders", "Shaders", O.length], ["styles", "Styles", Y.length], ...CATS.map(c => [c, c, ALLM.filter(m => m.cat === c).length])].map(([k, n, c]) => ({ name: n, count: String(c), pick: () => this.setState({ filter: k }), bg: S.filter === k ? ink : "transparent", color: S.filter === k ? "#09090b" : ink })),
       demoTiles: DEMOS.map(d => ({ name: d.name, cat: d.cat, desc: d.desc, display: motionShown.includes(d) ? "flex" : "none", ref: this.demoTileRef(d), open: () => this.setView(d.id), hover: () => this.hoverTile(d.id) })),
       demoRef: this.demoRef, showDemo: on(!!demo, "flex"), demoName: demo ? demo.name : "", demoCat: demo ? demo.cat : "", demoDesc: demo ? demo.desc : "", demoFrom: demo ? demo.from : "", demoCode: demo ? this.shown(demo, demo.code) : "",
       replayDemo: () => demo && this.mountDemo(demo.id),
       resultLabel: `${total} component${total === 1 ? "" : "s"}`, emptyDisplay: total ? "none" : "block",
-      shaderTiles: O.map(id => ({ name: E[id].name, kind: E[id].kind, desc: E[id].desc, display: shaderShown.includes(id) ? "flex" : "none", ref: this.cardRef(id), open: () => this.setView(id) })),
+      shaderTiles: [...O, ...Y].map(id => ({ name: E[id].name, kind: E[id].kind, desc: E[id].desc, display: shaderShown.includes(id) ? "flex" : "none", ref: this.cardRef(id), open: () => this.setView(id) })),
       tileType: motionShown.some(m => m.id === "type") ? "flex" : "none", tileCurtain: motionShown.some(m => m.id === "curtain") ? "flex" : "none",
       tileReveal: motionShown.some(m => m.id === "reveal") ? "flex" : "none", tileSpring: motionShown.some(m => m.id === "spring") ? "flex" : "none",
       openType: () => this.setView("type"), openCurtain: () => this.setView("curtain"), openReveal: () => this.setView("reveal"), openSpring: () => this.setView("spring"),
@@ -694,7 +739,7 @@ class Component extends DCLogic {
       labTags: [e.kind, "Interactive"],
       palettes: (e.palettes || Object.keys(SF.PALETTES)).map(n => ({ name: n, bg: grad(SF.PALETTES[n]), ring: n === S.palette ? ink : "transparent", pick: () => { this.lab.setPalette(n); this.setState({ palette: n }); } })),
       sliders: this.paramList().map(([p, v]) => ({ label: p.label, min: p.min, max: p.max, step: p.step, value: v, display: this.fmt(v, p) + (p.unit || ""), onChange: ev => this.setParam(p.key, parseFloat(ev.target.value)) })),
-      propRows: [{ key: "effect", label: "Effect id", range: `"${S.effect}"`, def: "—" }, { key: "palette", label: "Palette name", range: (e.palettes || Object.keys(SF.PALETTES)).join(" · "), def: e.palette }, { key: "interactive", label: "Cursor and click input", range: "boolean", def: "off" }]
+      propRows: [{ key: "effect", label: "Effect id", range: `"${S.effect}"`, def: "—" }, { key: "palette", label: "Palette name", range: (e.palettes || Object.keys(SF.PALETTES)).join(" · "), def: e.palette }, { key: "interactive", label: "Cursor and click input", range: "boolean", def: "off" }].concat(isStyle ? [{ key: "src", label: "Image or video to style", range: "URL", def: "—" }, { key: "over", label: "Shader to style", range: "shader id · id:palette", def: e.over }, { key: "text", label: "Text to style", range: "string, | for a new line", def: "—" }] : [])
         .concat(this.paramList().map(([p]) => ({ key: p.key, label: p.label, range: `${p.min} – ${p.max}${p.unit || ""}`, def: this.fmt(p.def, p) }))),
       shuffle: () => { const next = {}; e.params.forEach(p => { const r = p.min + Math.random() * (p.max - p.min); next[p.key] = Math.round(r / p.step) * p.step; }); this.lab.set(next); this.setState(s => ({ params: { ...s.params, ...next } })); },
       reset: () => this.setView(S.effect),
@@ -703,6 +748,7 @@ class Component extends DCLogic {
       tabNote: notes[S.tab], isVideo: S.tab === "video", code: this.code(),
       copy: () => this.copyText(this.code()), copyMotion: () => { if (demo) this.copyText(this.shown(demo, demo.code)); else if (isMotion) this.copyText(this.shown(MOTION.find(m => m.id === S.view), this.motionCode(S.view))); }, copyLabel: S.copied ? "Copied" : "Copy",
       open_shaders: S.closed.shaders ? "false" : "true", rot_shaders: S.closed.shaders ? "0deg" : "90deg", toggle_shaders: () => this.setState(s => ({ closed: { ...s.closed, shaders: !s.closed.shaders } })),
+      open_styles: S.closed.styles ? "false" : "true", rot_styles: S.closed.styles ? "0deg" : "90deg", toggle_styles: () => this.setState(s => ({ closed: { ...s.closed, styles: !s.closed.styles } })),
       open_text: S.closed.text ? "false" : "true", rot_text: S.closed.text ? "0deg" : "90deg", toggle_text: () => this.setState(s => ({ closed: { ...s.closed, text: !s.closed.text } })),
       open_ui: S.closed.ui ? "false" : "true", rot_ui: S.closed.ui ? "0deg" : "90deg", toggle_ui: () => this.setState(s => ({ closed: { ...s.closed, ui: !s.closed.ui } })),
       open_trans: S.closed.trans ? "false" : "true", rot_trans: S.closed.trans ? "0deg" : "90deg", toggle_trans: () => this.setState(s => ({ closed: { ...s.closed, trans: !s.closed.trans } })),
@@ -728,6 +774,7 @@ class Component extends DCLogic {
         { sig: "Shaderfield.mount(el, { effect, palette, params, interactive, autoplay, time })", desc: "Mounts a field into any element and returns it." },
         { sig: "field.setEffect(id, palette?, params?)", desc: "Switch effect in place." },
         { sig: "field.set(key, value) · field.set({ … })", desc: "Change one or many parameters." },
+        { sig: "field.setSource(url | element) · field.setOver(id) · field.setText(text)", desc: "What a style is applied to: an image, video or canvas, another shader, or text." },
         { sig: "field.setPalette(name)", desc: "ion, plasma, solar, ember, aurora, aqua, heat, mono." },
         { sig: "field.render(seconds)", desc: "Draw one deterministic frame. Use with autoplay: false." },
         { sig: "field.record({ seconds, width, height, fps })", desc: "Returns a video Blob (MP4 or WebM, by browser)." },
