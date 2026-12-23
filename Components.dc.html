@@ -58,6 +58,20 @@ a,button,label,code{transition:color .2s ease,background-color .2s ease,box-shad
 :focus-visible{outline:2px solid #0ea5e9 !important;outline-offset:2px;}
 
 input::placeholder{color:#6f717b;}
+.sf-navs{display:contents;}
+.sf-menu{display:none !important;}
+/* Below this width the sidebar no longer fits beside the content: it becomes a bar with search and a menu */
+@media (max-width:900px){
+  .sf-side{flex:1 1 100% !important;z-index:30;padding:12px clamp(16px,4vw,56px) !important;gap:0 !important;overflow:visible !important;background:#09090b;border-right:0 !important;border-bottom:1px solid rgba(242,242,244,0.1);}
+  .sf-main{flex:1 1 100% !important;}
+  .sf-bar{display:flex;gap:8px;}
+  .sf-bar label{flex:1;min-width:0;}
+  .sf-bar input{font-size:16px !important;}
+  .sf-key{display:none;}
+  .sf-menu{display:flex !important;}
+  .sf-navs{display:none;}
+  .sf-navs[data-open="true"]{display:flex;flex-direction:column;gap:22px;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain;padding:18px 0 24px;box-sizing:border-box;}
+}
 </style>
 <script src="./shaderfield.js?v=3.2.0"></script>
 <script src="./shaderfield-glass.js?v=3.1.0"></script>
@@ -78,11 +92,15 @@ input::placeholder{color:#6f717b;}
 
   <div id="library" ref="{{ shellRef }}" data-screen-label="Library" style="position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;border-top:1px solid rgba(242,242,244,0.08);">
     <span style="position:absolute;left:-5px;top:-7px;font-family:'Geist Mono',monospace;font-size:13px;line-height:1;color:#5f616b;pointer-events:none;">+</span><span style="position:absolute;right:-5px;top:-7px;font-family:'Geist Mono',monospace;font-size:13px;line-height:1;color:#5f616b;pointer-events:none;">+</span>
-    <aside style="flex:1 1 240px;max-width:100%;position:sticky;top:0;max-height:100vh;overflow:auto;box-sizing:border-box;padding:24px 16px 40px;border-right:1px solid rgba(242,242,244,0.08);display:flex;flex-direction:column;gap:22px;">
-      <label style="display:flex;align-items:center;gap:8px;padding:9px 10px 9px 12px;border-radius:8px;background:#111114;outline:1px solid rgba(242,242,244,0.08);">
-        <input ref="{{ searchRef }}" value="{{ query }}" onChange="{{ onSearch }}" placeholder="Search…" style="all:unset;flex:1;min-width:0;font-size:13.5px;color:#f2f2f4;"></input>
-        <span style="font-family:'Geist Mono',monospace;font-size:11px;color:#a4a6b0;padding:2px 6px;border-radius:4px;background:#1b1b20;">⌘K</span>
-      </label>
+    <aside class="sf-side" style="flex:1 1 240px;max-width:100%;position:sticky;top:0;max-height:100vh;overflow:auto;box-sizing:border-box;padding:24px 16px 40px;border-right:1px solid rgba(242,242,244,0.08);display:flex;flex-direction:column;gap:22px;">
+      <div class="sf-bar">
+        <label style="display:flex;align-items:center;gap:8px;padding:9px 10px 9px 12px;border-radius:8px;background:#111114;outline:1px solid rgba(242,242,244,0.08);">
+          <input ref="{{ searchRef }}" value="{{ query }}" onChange="{{ onSearch }}" placeholder="Search…" style="all:unset;flex:1;min-width:0;font-size:13.5px;color:#f2f2f4;"></input>
+          <span class="sf-key" style="font-family:'Geist Mono',monospace;font-size:11px;color:#a4a6b0;padding:2px 6px;border-radius:4px;background:#1b1b20;">⌘K</span>
+        </label>
+        <button class="sf-menu" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" aria-controls="sf-navs" style="all:unset;cursor:pointer;align-items:center;padding:0 16px;border-radius:8px;background:#111114;outline:1px solid rgba(242,242,244,0.08);font-size:14px;">{{ menuLabel }}</button>
+      </div>
+      <div id="sf-navs" class="sf-navs" data-open="{{ menuOpen }}">
       <div style="display:flex;flex-direction:column;gap:2px;">
         <span style="padding:0 10px 6px;font-family:'Geist Mono',monospace;font-size:11px;color:#7d7f89;">Get started</span>
         <sc-for list="{{ startNav }}" as="n" hint-placeholder-count="2">
@@ -125,9 +143,10 @@ input::placeholder{color:#6f717b;}
           <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
         </sc-for>
       </div>
+      </div>
     </aside>
 
-    <main style="flex:999 1 640px;min-width:0;box-sizing:border-box;padding:clamp(28px,4vw,56px) clamp(20px,4vw,56px) 96px;">
+    <main class="sf-main" style="flex:999 1 640px;min-width:0;box-sizing:border-box;padding:clamp(28px,4vw,56px) clamp(20px,4vw,56px) 96px;">
 
       <div style="display:{{ showAll }};">
         <div style="display:flex;flex-direction:column;gap:14px;max-width:680px;margin-bottom:28px;">
@@ -486,7 +505,7 @@ const SOURCES = [["default", "Default", {}], ["photo", "Photo", { source: "./ass
 const CURTAIN_COLORS = ["#3b82f6", "#ff7333", "#2edb9e", "#f2f2f4"];
 const ACCENTS = [["Blue", "#0ea5e9", "#e0f2fe"], ["Green", "#34d399", "#d1fae5"], ["Violet", "#a78bfa", "#ede9fe"], ["Amber", "#fbbf24", "#fef3c7"], ["Rose", "#fb7185", "#ffe4e6"], ["White", "#f2f2f4", "#ffffff"]];
 class Component extends DCLogic {
-  state = { ready: false, view: "all", filter: "all", query: "", effect: "current", palette: "plasma", params: {}, source: "default", fileName: "", tab: "web", aiTarget: "web", mTab: "code", accent: "#0ea5e9", closed: {}, heroId: "current", heroCycle: 0, tick: -1, copied: false, rec: null, typeMode: "decode", face: 0, mtFace: 0, curtainColor: "#3b82f6", curtainCols: 22, revealP: 1, springK: 0.18, springD: 0.72 };
+  state = { ready: false, menu: false, view: "all", filter: "all", query: "", effect: "current", palette: "plasma", params: {}, source: "default", fileName: "", tab: "web", aiTarget: "web", mTab: "code", accent: "#0ea5e9", closed: {}, heroId: "current", heroCycle: 0, tick: -1, copied: false, rec: null, typeMode: "decode", face: 0, mtFace: 0, curtainColor: "#3b82f6", curtainCols: 22, revealP: 1, springK: 0.18, springD: 0.72 };
   heroRef = React.createRef(); labRef = React.createRef(); shellRef = React.createRef(); searchRef = React.createRef();
   typeRef = React.createRef(); curtainRef = React.createRef(); revealRef = React.createRef(); springAreaRef = React.createRef(); springDotRef = React.createRef();
   mtTypeRef = React.createRef(); mtCurtainRef = React.createRef(); mtRevealRef = React.createRef(); mtSpringAreaRef = React.createRef(); mtSpringDotRef = React.createRef();
@@ -550,6 +569,7 @@ class Component extends DCLogic {
     if (Math.abs(window.scrollY - top) > 4) window.scrollTo({ top, behavior: "smooth" });
   }
   setView(v) {
+    this.setState({ menu: false });
     if (this.SF.EFFECTS[v]) { this.lab.setEffect(v); this.applySource(this.isStyle(v) ? this.state.source : "default"); this.setState({ view: v, effect: v, palette: this.lab.palette, params: { ...this.lab.params } }); }
     else this.setState({ view: v });
     this.scrollShell();
@@ -675,7 +695,8 @@ class Component extends DCLogic {
       heroRef: this.heroRef, labRef: this.labRef, shellRef: this.shellRef, searchRef: this.searchRef, typeRef: this.typeRef, curtainRef: this.curtainRef, revealRef: this.revealRef, springAreaRef: this.springAreaRef, springDotRef: this.springDotRef,
       mtTypeRef: this.mtTypeRef, mtCurtainRef: this.mtCurtainRef, mtRevealRef: this.mtRevealRef, mtSpringAreaRef: this.mtSpringAreaRef, mtSpringDotRef: this.mtSpringDotRef,
       useWebCode: `${SCRIPT_TAG}\n\n<div style="position:relative; height:480px">\n  <shader-field effect="halo" palette="aqua" interactive\n    style="position:absolute; inset:0"></shader-field>\n</div>`,
-      query: S.query, onSearch: (e) => this.setState({ query: e.target.value, view: "all" }),
+      query: S.query, onSearch: (e) => this.setState({ query: e.target.value, view: "all", menu: false }),
+      menuOpen: S.menu ? "true" : "false", menuLabel: S.menu ? "Close" : "Menu", toggleMenu: () => this.setState(s => ({ menu: !s.menu })),
       showAll: on(S.view === "all", "block"), showInstall: on(S.view === "install", "flex"),
       showType: on(S.view === "type", "flex"), showCurtain: on(S.view === "curtain", "flex"), showReveal: on(S.view === "reveal", "flex"), showSpring: on(S.view === "spring", "flex"),
       mtCurtainBg: S.mtFace ? S.curtainColor : "#16161a", mtCurtainInk: S.mtFace ? "#09090b" : ink, mtCurtainWord: S.mtFace ? "After" : "Before",
