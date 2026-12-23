@@ -2119,7 +2119,7 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
     const s = now / 1000;
     for (const c of live) {
       const dt = Math.min(0.1, s - (c.last || s)); c.last = s;
-      if (c.paused) continue;
+      if (c.paused || c.held) continue;
       if (!c.fixed) { const r = c.el.getBoundingClientRect(); if (r.width === 0 || r.bottom < -120 || r.top > innerHeight + 120 || r.right < 0 || r.left > innerWidth) continue; }
       if (!(reduced && c.respectReducedMotion)) c.clock += dt * (c.params.speed ?? 1);
       c.render(c.clock, true);
@@ -2205,12 +2205,23 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
       this.fixed = [width, height, width / Math.max(1, this.el.clientWidth) * (this.effect.res < 1 ? 1 : 1)];
       this.render();
       const stream = this.r.canvas.captureStream(fps), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: o.bitrate || 16e6 }), chunks = [];
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      const stopped = new Promise(r => (rec.onstop = r));
+      let started = false, failed = null;
+      const stopped = new Promise(r => (rec.onstop = r)), start = new Promise(r => { rec.onstart = () => { started = true; r(); }; rec.onerror = (e) => { failed = e.error || new Error("Video recording failed"); r(); }; });
+      // An encoder can take seconds to load and drops frames meanwhile. It loads once it has seen a frame, so
+      // hand it a few, then hold both the clip and the animation until it is ready.
       rec.start(250);
+      for (let i = 0; i < 8 && !started && !failed; i++) {
+        await wait(80); if (started || failed) break;
+        rec.pause(); this.held = true; await Promise.race([start, wait(1500)]);
+        this.held = false; if (rec.state === "paused") rec.resume();
+      }
+      if (failed) { stream.getTracks().forEach(t => t.stop()); this.fixed = null; throw failed; }
       const t0 = performance.now();
       await new Promise(res => { const iv = setInterval(() => { const p = (performance.now() - t0) / 1000 / seconds; o.onProgress && o.onProgress(Math.min(1, p)); if (p >= 1) { clearInterval(iv); res(); } }, 100); });
       rec.stop(); await stopped; stream.getTracks().forEach(t => t.stop()); this.fixed = null;
+      if (!chunks.length) throw new Error("The browser recorded no video. Try a smaller size.");
       return new Blob(chunks, { type: mime.split(";")[0] });
     }
     destroy() {
