@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Live shaders and motion effects for websites and motion video.<br>
+  Live shaders, styles and motion effects for websites and motion video.<br>
   One dependency-free JavaScript file.
 </p>
 
@@ -17,6 +17,7 @@
 ## Overview
 
 - **31 shaders.** GLSL fields, text and glyph shaders, particles, Canvas 2D scenes and an optional 3D glass add-on. Each has its own parameters, palettes, cursor interaction, PNG export and video recording.
+- **1 style.** A dither treatment for your own image, video or text, or for any of the shaders.
 - **120 motion effects.** Text entrances, interface micro-motion, scene transitions and light, all on plain DOM elements.
 - **Three ways to use it.** A `<shader-field>` HTML element for websites, a frame-accurate `render(t)` API for video tools, and a ready-made prompt for AI coding agents.
 
@@ -217,9 +218,32 @@ Shaders marked with a default text draw that text themselves. Set your own with 
 <shader-field effect="assemble" src="statue.jpg"></shader-field>
 ```
 
-`src` (or `field.setSource(imgOrCanvasOrVideo)`) gives Assemble its image; without one it uses `assets/assemble-default.jpg` next to the script. Params with a 0 – 1 range and step 1 (`paper`, `dots`, `invert`, `magnet`) are on/off switches. `charset`: 0 ascii, 1 blocks, 2 binary. Blink `edges`: 0 none, 1 left, 2 right, 3 radial.
+`src` (or `field.setSource(imgOrCanvasOrVideo)`) gives Assemble its image, and gives every [style](#styles) its picture; without one, Assemble uses `assets/assemble-default.jpg` next to the script. Params with a 0 – 1 range and step 1 (`paper`, `dots`, `invert`, `magnet`) are on/off switches. `charset`: 0 ascii, 1 blocks, 2 binary. Blink `edges`: 0 none, 1 left, 2 right, 3 radial.
 
 WebGL2 shaders fall back to a blank canvas where WebGL2 is unavailable.
+
+### Styles
+
+[Dither](docs/styles/dither.md)
+
+A style restyles a source. Pick the source with one attribute (or the same option in `mount`):
+
+```html
+<shader-field effect="dither" src="portrait.jpg"></shader-field>
+<shader-field effect="dither" src="clip.mp4"></shader-field>
+<shader-field effect="dither" over="horizon"></shader-field>
+<shader-field effect="dither" text="Game|over"></shader-field>
+```
+
+| Source | Attribute | Method |
+|---|---|---|
+| Image or video | `src="photo.jpg"` | `field.setSource(urlOrElement)` also takes a canvas or another field |
+| Another shader | `over="halo"` or `over="halo:ember"` to choose its palette | `field.setOver("halo")` |
+| Text | `text="Hello\|world"` | `field.setText("Hello\|world")` |
+
+`src` comes first, then `over`, then `text`. With `over` and `text` together, the text goes to the shader underneath. With none of them, the style shows its own default shader.
+
+Every style shares `contrast`, `bright` and `invert` for the source's tone, `fit` (0 fills the element, 1 shows the whole source) and `focus` (which part of a tall source to keep, 0 is the top). Files from another site need CORS headers. Video files (`mp4`, `webm`, `mov`, `m4v`) play muted on a loop, and hold still for visitors who prefer reduced motion.
 
 ### 3D glass add-on
 Glass Icons uses three.js, so it lives in a separate file that loads three.js from esm.sh the first time one is shown. The core file stays dependency-free.
@@ -263,6 +287,7 @@ Each palette has four colours. The shaders blend between them.
 | `idea` | indigo, cyan, lilac, sky | Sparkle |
 | `synth` | magenta, gold, pink, night | Horizon |
 | `silk` | blush, coral, oxblood, maroon | Silk Swirl, Wave Bands |
+| `pixel` | sky, red, yellow, navy | Dither |
 
 You can add your own at runtime. Use RGB values from 0 to 1:
 
@@ -289,6 +314,9 @@ const field = Shaderfield.mount(element, {
 | `field.setEffect(id, palette?, params?)` | Switch effect in place |
 | `field.set(key, value)` / `field.set({ … })` | Change one or many parameters |
 | `field.setPalette(name)` | Change palette |
+| `field.setSource(urlOrElement)` | Image, video, canvas or field for a style or Particle Portrait. `null` clears it |
+| `field.setOver(id)` | Shader a style is applied to |
+| `field.setText(text)` | Change the text |
 | `field.render(seconds)` | Draw one deterministic frame |
 | `field.record({ seconds, width, height, fps, bitrate, onProgress })` | Returns a `Promise<Blob>` video |
 | `field.png()` | Returns a PNG data URL of the current frame |
@@ -301,7 +329,8 @@ Globals:
 | | |
 |---|---|
 | `Shaderfield.EFFECTS` | Effect metadata: name, source, params with ranges and defaults, description |
-| `Shaderfield.ORDER` | Effect ids in display order |
+| `Shaderfield.ORDER` | Shader ids in display order |
+| `Shaderfield.STYLES` | Style ids in display order |
 | `Shaderfield.PALETTES` | Palette table (mutable) |
 | `Shaderfield.css(rgb)` | `[r,g,b]` (0–1) → `"rgb(…)"` |
 | `Shaderfield.motion` | Motion helpers, below |
@@ -341,6 +370,7 @@ shaderfield/
 ├── docs/
 │   ├── README.md           Component catalog
 │   ├── shaders/            One page per shader
+│   ├── styles/             One page per style
 │   └── motion/             One page per motion effect
 ├── index.html              Landing page
 ├── components.html         Component library, lab and installation guide
@@ -348,7 +378,7 @@ shaderfield/
 ├── Components.dc.html      Editable source of components.html
 ├── support.js              Runtime for the site. Not needed for the library.
 ├── shaderfield-demos.js    Demo stages for the site. Not needed for the library.
-├── assets/                 Logos, icons, social preview, shader previews and Assemble's default image
+├── assets/                 Logos, icons, social preview, shader and style previews and Assemble's default image
 ├── examples/               Hero background, motion and frame-by-frame examples
 ├── robots.txt, sitemap.xml, site.webmanifest
 ├── LICENSE

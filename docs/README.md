@@ -2,9 +2,10 @@
 
 # Components
 
-Every shader and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
+Every shader, style and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
+- [Styles](#styles) · 1
 - [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
@@ -102,6 +103,20 @@ Every shader and motion effect in Shaderfield has its own page with a descriptio
 | [ASCII Text](shaders/asciify.md) | `asciify` | Canvas 2D | Crisp text wipes into ASCII glyphs, a scan band lights and densifies the characters it crosses, then the text wipes back. |
 | [Glyph Graph](shaders/graph.md) | `graph` | GLSL · WebGL 2 | Columns of glyphs rise from the floor like a chart, keep moving, then climb to fill the frame and loop. |
 | [Glass Icons](shaders/glassicons.md) | `glassicons` | three.js · WebGL | Clear prismatic glass icons with rainbow edges spin in, settle, and match-cut to the next. |
+
+## Styles
+
+A style is applied to something else: an image, a video, text, or any shader above.
+
+<table width="100%">
+<tr>
+<td width="50%" valign="top"><a href="styles/dither.md"><img src="../assets/style-previews/dither.png" width="280" alt="Dither"></a><br><b><a href="styles/dither.md">Dither</a></b><br><sub><code>dither</code></sub></td>
+</tr>
+</table>
+
+| Style | ID | Renderer | Description |
+|---|---|---|---|
+| [Dither](styles/dither.md) | `dither` | GLSL · WebGL 2 | Repaints an image, a video, text or another shader in a few flat colours on a visible pixel grid. |
 
 ## Motion effects
 

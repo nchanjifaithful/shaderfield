@@ -22,6 +22,7 @@
     dusk: [[0.15, 0.3, 0.66], [0.36, 0.27, 0.6], [0.08, 0.44, 0.5], [0.66, 0.46, 0.4]],
     ledger: [[0.122, 0.616, 0.333], [0.086, 0.086, 0.086], [0.35, 0.8, 0.5], [0.98, 0.98, 0.973]],
     silk: [[1.0, 0.82, 0.82], [1.0, 0.541, 0.541], [0.4, 0.0, 0.0], [0.2, 0.0, 0.0]],
+    pixel: [[0.161, 0.678, 1.0], [1.0, 0.0, 0.302], [1.0, 0.925, 0.153], [0.114, 0.169, 0.325]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -1794,9 +1795,87 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
     if (p.glow > 0 && fwd > 0.5 && back < 0.5) { const g = ctx.createLinearGradient(sx - band, 0, sx + band, 0); g.addColorStop(0, pcss(ink, 0)); g.addColorStop(0.5, pcss(ink, 0.08 * p.glow)); g.addColorStop(1, pcss(ink, 0)); ctx.fillStyle = g; ctx.fillRect(sx - band, r0 * cs, band * 2, (r1 - r0 + 1) * cs); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
+  // ── Styles: treatments for an image, video, canvas, line of text or another shader ──
+  // Source order: src / setSource(), then over="<shader id>" or "<shader id>:<palette>", then text, then the style's own default shader.
+  const styleDims = (s) => [s.videoWidth || s.naturalWidth || s.width || 0, s.videoHeight || s.naturalHeight || s.height || 0];
+  const dropTex = (cv) => { const t = SHARED.tex.get(cv); if (t && SHARED.gl) SHARED.gl.deleteTexture(t.tex); SHARED.tex.delete(cv); };
+  let BLANK = null;
+  const blankPanel = (fill) => { BLANK = BLANK || {}; if (!BLANK[fill]) { const b = BLANK[fill] = document.createElement("canvas"); b.width = b.height = 2; const x = b.getContext("2d"); x.fillStyle = fill; x.fillRect(0, 0, 2, 2); } return BLANK[fill]; };
+  function styleSource(c, e, r) {
+    const ground = e.light ? "#fff" : "#000";
+    let s = c.source; if (s && s.r && s.r.canvas) s = s.r.canvas;
+    if (s && styleDims(s)[0]) { if (s.nodeName === "CANVAS") s._sfv = (s._sfv || 0) + 1; return s; }
+    if (s || c.loading) return blankPanel(ground);
+    if (!c.over && c.text) return textPanel(c.w, c.h, c.text.split("|").join("\n"), { size: 0.34, weight: 700, fg: e.light ? "#000" : "#fff", bg: ground, ls: "-0.04em", lh: 1, font: SANS_CLEAN });
+    let [id, pal] = String(c.over || "").split(":");
+    if (!EFFECTS[id]) { [id, pal] = e.over.split(":"); c.flip = e.overFlip; }   // some styles print their own dark default as a negative
+    // A style hides fine detail, so the shader under it is drawn at up to 960 px. It is never tiny: a blurred
+    // canvas a few pixels wide can crash the browser's GPU process when it is used as a texture.
+    const ie = EFFECTS[id]; let q = r.inner;
+    if (!q || q.id !== id) { if (q) { q.r.destroy(); dropTex(q.r.canvas); } q = r.inner = { id, r: makeRenderer(document.createElement("canvas"), id), params: Object.assign({ speed: 1 }, defaults(ie)) }; }
+    const f = Math.min(1, 960 / Math.max(c.w, c.h)) * Math.min(1, ie.res || 1), w = Math.max(32, Math.round(c.w * f)), h = Math.max(32, Math.round(c.h * f)), cv = q.r.canvas;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    q.r.draw({ ...c, w, h, pr: c.pr * f, k: h / 1080, over: null, source: null, mouse: [c.mouse[0] * f, c.mouse[1] * f, c.mouse[2]], mouseV: c.mouseV * f, shockX: c.shockX * f, shockY: c.shockY * f, shockR: c.shockR * f, burst: c.burst && c.burst.map(v => v * f) }, id, q.params, PALETTES[pal] ? pal : ie.palette);
+    cv._sfv = (cv._sfv || 0) + 1; return cv;
+  }
+  // Uniforms every style shares: the source, how it is fitted, and its tone
+  function styleBase(c, p, e) {
+    const [sw, sh] = styleDims(c.src), a = (c.w / c.h) / (sw / sh), whole = p.fit >= 0.5;
+    const sx = whole ? Math.max(1, a) : Math.min(1, a), sy = whole ? Math.max(1, 1 / a) : Math.min(1, 1 / a), b = e.light ? 1 : 0;
+    return { uSrc: c.src, uRes: [c.w, c.h], uPx: Math.max(0.5, c.pr), uMap: [sx, sy, (1 - sx) / 2, (1 - sy) * (whole ? 0.5 : p.focus)], uTexel: sw * sx / c.w, uTone: [p.contrast, p.bright, (p.invert >= 0.5) !== !!c.flip ? 1 : 0],
+      uBack: [b, b, b], uT: c.t, uM: c.mouse };
+  }
+  const STYLE_PARAMS = [P("contrast", "Contrast", 0.4, 2.5, 0.01, 1.1), P("bright", "Brightness", -0.5, 0.5, 0.01, 0), P("invert", "Invert source", 0, 1, 1, 0), P("fit", "Fit whole source", 0, 1, 1, 0), P("focus", "Focus height", 0, 1, 0.01, 0.5)];
+  const styleParams = (own, o = {}) => [...own, ...STYLE_PARAMS.map(q => q.key in o ? { ...q, def: o[q.key] } : q)];
+  const STYLE_HEAD = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 outColor;
+uniform sampler2D uSrc; uniform vec2 uRes; uniform float uPx; uniform vec4 uMap; uniform float uTexel; uniform vec3 uTone; uniform vec3 uBack; uniform float uT; uniform vec3 uM;
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+// Source colour at a pixel (y down), averaged over a footprint of size px
+vec3 src(vec2 px,float size){vec2 uv=px/uRes*uMap.xy+uMap.zw;vec4 s=textureLod(uSrc,uv,max(0.0,log2(max(1.0,size*uTexel))-0.5));
+vec2 o=max(step(vec2(0.0),uv)*step(uv,vec2(1.0)),step(uMap.xy,vec2(1.0)));vec3 c=mix(uBack,s.rgb,s.a*o.x*o.y);
+c=clamp((c-0.5)*uTone.x+0.5+uTone.y,0.0,1.0);return mix(c,1.0-c,uTone.z);}
+`;
+
+  // Dither: a small palette and a visible pixel grid; the cursor steps the grid finer
+  const F_DITHER = STYLE_HEAD + `
+uniform float uCell; uniform float uLevels; uniform float uPattern; uniform float uSpread; uniform float uKeep; uniform float uLens; uniform float uN;
+uniform vec3 uR0; uniform vec3 uR1; uniform vec3 uR2; uniform vec3 uR3; uniform vec3 uR4;
+float b2(vec2 a){a=floor(a);return fract(a.x/2.0+a.y*a.y*0.75);}
+float bayer(vec2 a){return b2(a*0.25)*0.0625+b2(a*0.5)*0.25+b2(a);}
+vec3 ramp(float x){x=clamp(x,0.0,1.0)*(uN-1.0);vec3 c=mix(uR0,uR1,clamp(x,0.0,1.0));c=mix(c,uR2,clamp(x-1.0,0.0,1.0));c=mix(c,uR3,clamp(x-2.0,0.0,1.0));return mix(c,uR4,clamp(x-3.0,0.0,1.0));}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float cell=uCell;
+vec2 big=(floor(f/(cell*8.0))+0.5)*cell*8.0;float near=(1.0-smoothstep(0.35,1.0,length(big-uM.xy)/(uLens*uRes.y+0.001)))*uM.z*step(0.001,uLens);
+cell=max(1.0,floor(cell/exp2(floor(near*2.99))));
+vec2 id=floor(f/cell);vec3 c=src((id+0.5)*cell,cell);
+float t=bayer(id)+0.0078;
+if(uPattern>2.5){vec2 q=abs(fract(id/4.0+0.125)-0.5);t=1.0-(q.x+q.y)*0.95-0.02;}
+else if(uPattern>1.5)t=(mod(id.x+id.y,4.0)+0.5)/4.0;
+else if(uPattern>0.5)t=fract(52.9829189*fract(dot(id,vec2(0.06711056,0.00583715))));
+float n=uLevels-1.0;float d=(t-0.5)*uSpread+0.5;
+vec3 q=mix(ramp(floor(lum(c)*n+d)/n),floor(c*n+d)/n,uKeep);
+outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
+  // Palette sorted dark to light, with a near-black step added when it has no dark colour
+  function darkRamp(pal) { const r = pal.slice().sort((a, b) => lum3(a) - lum3(b)); return lum3(r[0]) > 0.2 ? [r[0].map(v => v * 0.1), ...r] : r; }
+
+  Object.assign(EFFECTS, {
+    dither: {
+      name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
+      desc: "Any image, video, text or shader in a few flat colours on a visible pixel grid.",
+      hint: "Move to sharpen the pixels",
+      params: styleParams([P("cell", "Pixel size", 1, 16, 1, 4), P("levels", "Colours", 2, 8, 1, 4), P("pattern", "Pattern", 0, 3, 1, 0), P("spread", "Dither", 0, 1, 0.01, 1), P("keep", "Source colours", 0, 1, 1, 0), P("lens", "Lens", 0, 0.8, 0.01, 0.35)]),
+      frag: F_DITHER,
+      uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uCell: Math.max(1, Math.round(p.cell * c.pr)), uLevels: Math.round(p.levels), uPattern: p.pattern, uSpread: p.spread, uKeep: p.keep >= 0.5 ? 1 : 0, uLens: p.lens, uN: r.length, uR0: r[0], uR1: r[1], uR2: r[2], uR3: r[3], uR4: r[4] || r[3] }; },
+    },
+  });
+  const STYLES = ["dither"];
+
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
-  Object.keys(EFFECTS).forEach(id => { if (!ORDER.includes(id)) ORDER.push(id); });
+  Object.keys(EFFECTS).forEach(id => { if (!ORDER.includes(id) && !STYLES.includes(id)) ORDER.push(id); });
 
   // ── WebGL renderer: one shared context, blitted into each field's 2D canvas ──
   // (browsers cap live WebGL contexts at ~8–16; sharing one keeps any number of fields alive)
@@ -1852,6 +1931,7 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
     draw(c, id, params, palette) {
       const gl = sharedGL(); if (!gl) return;
       if (EFFECTS[id].gl2 && !SHARED.gl2) return;
+      if (EFFECTS[id].cat === "Style") c.src = styleSource(c, EFFECTS[id], this);   // may draw another shader first, so it runs before any GL state is set
       const sc = SHARED.canvas;
       if (sc.width < c.w || sc.height < c.h) { sc.width = Math.max(sc.width, c.w); sc.height = Math.max(sc.height, c.h); }
       const e = EFFECTS[id], pr = sharedProg(gl, id);
@@ -1901,7 +1981,7 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
       this.ctx.drawImage(sc, 0, sc.height - c.h, c.w, c.h, 0, 0, c.w, c.h);
       if (e.post) e.post(this.ctx, c, params, this);
     }
-    destroy() {}
+    destroy() { if (this.inner) { this.inner.r.destroy(); dropTex(this.inner.r.canvas); this.inner = null; } }
   }
 
   // ── Canvas 2D spring mesh (Kinetic Opening) ──
@@ -2025,6 +2105,9 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
     destroy() { this.e.destroy && this.e.destroy(this.s); }
   }
 
+  const rendererKind = (id) => { const e = EFFECTS[id]; return e.Renderer ? "r:" + id : e.kind === "Canvas 2D" ? (e.draw ? "2d:" + id : "2d") : "gl"; };
+  const makeRenderer = (cv, id) => { const e = EFFECTS[id], k = rendererKind(id); return e.Renderer ? new e.Renderer(cv, e) : k === "gl" ? new GLRenderer(cv) : e.draw ? new FxRenderer(cv, e) : new MeshRenderer(cv); };
+
   // ── Controller + shared frame loop ──
   const live = new Set(); let raf = 0;
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2049,7 +2132,7 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
       this.el = el; this.clock = o.time ?? 0; this.visible = true; this.paused = o.autoplay === false;
       this.respectReducedMotion = o.respectReducedMotion !== false;
       this.m = { x: 0, y: 0, z: 0, tz: 0, v: 0, px: 0, py: 0 }; this.shock = { x: 0, y: 0, t: -99 }; this.burst = null; this.fixed = null;
-      this.text = o.text; this.source = o.source || null;
+      this.text = o.text; this.over = o.over || null; this.source = null; if (o.source) this.setSource(o.source);
       if (getComputedStyle(el).position === "static") el.style.position = "relative";
       if (typeof IntersectionObserver === "function") { this.io = new IntersectionObserver(es => { this.visible = es[es.length - 1].isIntersecting; }, { rootMargin: "120px" }); this.io.observe(el); }
       this.setEffect(o.effect || "current", o.palette, o.params);
@@ -2067,18 +2150,30 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
       const e = EFFECTS[id] || EFFECTS.current; this.id = EFFECTS[id] ? id : "current"; this.effect = e;
       this.params = Object.assign({ speed: 1 }, defaults(e), params || {});
       this.palette = palette && PALETTES[palette] && (!e.palettes || e.palettes.includes(palette)) ? palette : e.palette;
-      const kind = e.Renderer ? "r:" + this.id : e.kind === "Canvas 2D" ? (e.draw ? "2d:" + this.id : "2d") : "gl";
+      const kind = rendererKind(this.id);
       if (!this.r || this.rk !== kind) {
         if (this.r) { this.r.destroy(); this.r.canvas.remove(); }
         const cv = document.createElement("canvas");
         cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;";
         this.el.insertBefore(cv, this.el.firstChild);
-        this.r = e.Renderer ? new e.Renderer(cv, e) : kind === "gl" ? new GLRenderer(cv) : e.draw ? new FxRenderer(cv, e) : new MeshRenderer(cv); this.rk = kind;
+        this.r = makeRenderer(cv, this.id); this.rk = kind;
       }
       return this;
     }
     setText(s) { this.text = s; return this; }
-    setSource(src) { if (typeof src === "string") { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { i._sfv = 1; this.source = i; }; i.src = src; } else this.source = src; return this; }
+    setOver(id) { this.over = id || null; return this; }
+    // An image, canvas, video or Field, or the URL of an image or video. null clears it.
+    setSource(src) {
+      this.dropVideo(); const tok = this.srcTok = {}, ok = (el) => { if (this.srcTok === tok) { this.source = el; this.loading = false; } };
+      if (typeof src !== "string" || !src) { this.source = src || null; this.loading = false; return this; }
+      this.source = null; this.loading = true;
+      const video = /\.(mp4|webm|mov|m4v)([?#]|$)/i.test(src), m = video ? document.createElement("video") : new Image(); m.crossOrigin = "anonymous";
+      m.onerror = () => { if (this.srcTok === tok) { this.loading = false; console.warn("[shaderfield] could not load " + src + " (files on another site need CORS headers)"); } };
+      if (video) { this.video = m; m.muted = m.loop = m.playsInline = true; m.preload = "auto"; m.onloadeddata = () => ok(m); m.src = src; if (!(reduced && this.respectReducedMotion)) m.play().catch(() => {}); }
+      else { m.onload = () => { m._sfv = 1; ok(m); }; m.src = src; }
+      return this;
+    }
+    dropVideo() { if (this.video) { this.video.onerror = null; this.video.pause(); this.video.removeAttribute("src"); this.video.load(); this.video = null; } }
     set(k, v) { if (typeof k === "object") Object.assign(this.params, k); else this.params[k] = v; return this; }
     setPalette(p) { if (PALETTES[p]) this.palette = p; return this; }
     get canvas() { return this.r.canvas; }
@@ -2096,7 +2191,7 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
       m.v = Math.hypot(nx - m.x, ny - m.y) / Math.max(1, pr); m.x += (nx - m.x) * 0.25; m.y += (ny - m.y) * 0.25;
       const now = performance.now() / 1000, age = now - this.shock.t;
       const shockA = age < 1.6 ? Math.pow(1 - age / 1.6, 2) : 0;
-      const c = { t: this.clock, w, h, pr, live: !!isLive, text: this.text, source: this.source, k: h / 1080, mouse: [m.x, m.y, m.z], mouseV: m.v, shockX: (this.shock.cx ?? 0.5) * w, shockY: (this.shock.cy ?? 0.5) * h, shockR: Math.max(0, age) * Math.min(w, h) * 0.9, shockA };
+      const c = { t: this.clock, w, h, pr, live: !!isLive, text: this.text, source: this.source, over: this.over, loading: this.loading, k: h / 1080, mouse: [m.x, m.y, m.z], mouseV: m.v, shockX: (this.shock.cx ?? 0.5) * w, shockY: (this.shock.cy ?? 0.5) * h, shockR: Math.max(0, age) * Math.min(w, h) * 0.9, shockA };
       if (this.burstAt) { c.burst = [this.burstAt[0] * w, this.burstAt[1] * h]; this.burstAt = null; }
       this.r.draw(c, this.id, this.params, this.palette);
       return this;
@@ -2119,7 +2214,7 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
       return new Blob(chunks, { type: mime.split(";")[0] });
     }
     destroy() {
-      live.delete(this); this.io && this.io.disconnect();
+      live.delete(this); this.srcTok = null; this.dropVideo(); this.io && this.io.disconnect();
       if (this.onMove) { this.el.removeEventListener("pointermove", this.onMove); this.el.removeEventListener("pointerleave", this.onLeave); this.el.removeEventListener("pointerdown", this.onDown); }
       this.r.destroy(); this.r.canvas.remove();
     }
@@ -2127,16 +2222,16 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
   const mount = (el, o) => new Field(el, o);
 
   // ── <shader-field> custom element ──
-  const PARAM_KEYS = ["speed", ...new Set(ORDER.flatMap(id => EFFECTS[id].params.map(p => p.key)))];
+  const PARAM_KEYS = ["speed", ...new Set([...ORDER, ...STYLES].flatMap(id => EFFECTS[id].params.map(p => p.key)))];
   if (typeof customElements !== "undefined" && !customElements.get("shader-field")) {
     customElements.define("shader-field", class extends HTMLElement {
-      static get observedAttributes() { return ["effect", "palette", "text", "src", ...PARAM_KEYS]; }
+      static get observedAttributes() { return ["effect", "palette", "text", "src", "over", ...PARAM_KEYS]; }
       connectedCallback() {
         if (!this.style.display) this.style.display = "block";
         if (this.f) return;
         const params = {};
         for (const k of new Set(["speed", ...Object.values(EFFECTS).flatMap(e => e.params.map(p => p.key))])) { const v = parseFloat(this.getAttribute(k)); if (!isNaN(v)) params[k] = v; }
-        this.f = mount(this, { effect: this.getAttribute("effect") || "current", palette: this.getAttribute("palette"), params, interactive: this.hasAttribute("interactive"), text: this.getAttribute("text") ?? undefined });
+        this.f = mount(this, { effect: this.getAttribute("effect") || "current", palette: this.getAttribute("palette"), params, interactive: this.hasAttribute("interactive"), text: this.getAttribute("text") ?? undefined, over: this.getAttribute("over") });
         if (this.getAttribute("src")) this.f.setSource(this.getAttribute("src"));
       }
       disconnectedCallback() { this.f && this.f.destroy(); this.f = null; }
@@ -2146,6 +2241,7 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
         else if (n === "palette") this.f.setPalette(v);
         else if (n === "text") this.f.setText(v);
         else if (n === "src") this.f.setSource(v);
+        else if (n === "over") this.f.setOver(v);
         else { const x = parseFloat(v); if (!isNaN(x)) this.f.set(n, x); }
       }
       get field() { return this.f; }
@@ -3570,5 +3666,5 @@ gl_FragColor=vec4(max(col,0.0),1.0);}`;
   }
 
   const css = (c) => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`;
-  window.Shaderfield = { version: "2.0.0", textPanel, EFFECTS, ORDER, PALETTES, Field, mount, css, motion: { typeIn, curtain, revealWords, springFollow, rise, lineRise, cycleWords, cut, typeLines, countUp, tick, bars, focusCard, pressable, signalBars, tabMorph, maskedScroll, iris, drawFrame, drawLine, stripes, cameraPush, flash, radialReveal, penTrail, underlayReveal, typeSwap, rollWords, solve, lyricFlow, bracketHop, colorIndex, discStack, pop, shock, spectrumRing, shine, typingDots, bracketCursor, glowText, neonType, focusPull, trackIn, clickCursor, scanBeam, wire, glowHub, traceBorder, pickFocus, lockClick, pushThrough, glyphWrite, slamIn, kinetic, splitTone, colorWave, converge, slotRoll, captions, wordTrail, marquee, underlineCycle, pillWords, squareReveal, centerSplit, typewriter, ruleList, strike, odometer, toastStack, dotMorph, coverflow, cardDrift, morph, flipCard, progressButton, liveFeed, faceScan, coinPill, streak, nodeMap, dragSwap, waveform, promptSend, swatches, tilePop, timeline, flickerIn, candles, toggle, stepList, photoFlicker, blinds, columnWipe, blockWipe, doors, beamWipe, markExpand, circleFlood, runway, whip, circleSweep, cameraPath, squeeze, ignite, tiltGlare, cardFan, avatarLift, arrowOpen, digitPop, stateSwap, iconSwap, checkDraw, likeBurst, errorShake, inputDissolve, toast, skeleton, menuMorph, gooeyMenu, confetti, organicShimmer, ease: EZ, play, loop: loopFx, TYPE_MODES: Object.keys(TYPE_MODES) } };
+  window.Shaderfield = { version: "2.0.0", textPanel, EFFECTS, ORDER, STYLES, PALETTES, Field, mount, css, motion: { typeIn, curtain, revealWords, springFollow, rise, lineRise, cycleWords, cut, typeLines, countUp, tick, bars, focusCard, pressable, signalBars, tabMorph, maskedScroll, iris, drawFrame, drawLine, stripes, cameraPush, flash, radialReveal, penTrail, underlayReveal, typeSwap, rollWords, solve, lyricFlow, bracketHop, colorIndex, discStack, pop, shock, spectrumRing, shine, typingDots, bracketCursor, glowText, neonType, focusPull, trackIn, clickCursor, scanBeam, wire, glowHub, traceBorder, pickFocus, lockClick, pushThrough, glyphWrite, slamIn, kinetic, splitTone, colorWave, converge, slotRoll, captions, wordTrail, marquee, underlineCycle, pillWords, squareReveal, centerSplit, typewriter, ruleList, strike, odometer, toastStack, dotMorph, coverflow, cardDrift, morph, flipCard, progressButton, liveFeed, faceScan, coinPill, streak, nodeMap, dragSwap, waveform, promptSend, swatches, tilePop, timeline, flickerIn, candles, toggle, stepList, photoFlicker, blinds, columnWipe, blockWipe, doors, beamWipe, markExpand, circleFlood, runway, whip, circleSweep, cameraPath, squeeze, ignite, tiltGlare, cardFan, avatarLift, arrowOpen, digitPop, stateSwap, iconSwap, checkDraw, likeBurst, errorShake, inputDissolve, toast, skeleton, menuMorph, gooeyMenu, confetti, organicShimmer, ease: EZ, play, loop: loopFx, TYPE_MODES: Object.keys(TYPE_MODES) } };
 })();
