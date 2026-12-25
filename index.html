@@ -63,7 +63,7 @@ a,button,label,code{transition:color .2s ease,background-color .2s ease,box-shad
 
 input::placeholder{color:#6f717b;}
 </style>
-<script src="./shaderfield.js?v=3.2.1"></script>
+<script src="./shaderfield.js?v=3.2.2"></script>
 <script src="./shaderfield-glass.js?v=3.1.0"></script>
 <script src="./shaderfield-demos.js?v=3.1.0"></script>
 </helmet>
@@ -85,7 +85,7 @@ input::placeholder{color:#6f717b;}
     <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;max-width:760px;">
       <span style="display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:999px;background:#111114;outline:1px solid rgba(242,242,244,0.12);font-size:13px;color:#c9cad1;">
         <span style="padding:2px 8px;border-radius:999px;background:#f2f2f4;color:#09090b;font-size:12px;font-weight:500;">v2.0</span>
-        <span>31 shaders, 2 styles and 120 motion effects in one file</span>
+        <span>31 shaders, 3 styles and 120 motion effects in one file</span>
       </span>
       <h1 style="margin:0;font-weight:400;font-size:clamp(56px,9.5vw,136px);line-height:0.9;letter-spacing:-0.055em;"><span style="font-weight:600;">Shader</span><span style="font-weight:400;">field</span></h1>
       <p style="margin:0;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:#a4a6b0;max-width:560px;text-wrap:pretty;">Shaderfield adds live shaders and motion to your website and your video work. Put a shader behind a hero, animate a headline, or render a 4K background for a product video, all from one JavaScript file with no dependencies.</p>
@@ -443,7 +443,7 @@ input::placeholder{color:#6f717b;}
       <div style="position:absolute;inset:0;background:linear-gradient(to top right,rgba(9,9,11,0.9) 10%,rgba(9,9,11,0.2) 70%);pointer-events:none;"></div>
       <div style="position:relative;display:flex;flex-direction:column;gap:18px;padding:clamp(24px,5vw,56px);max-width:620px;">
         <h2 style="margin:0;font-weight:400;font-size:clamp(36px,5vw,64px);letter-spacing:-0.045em;line-height:0.98;text-wrap:balance;">Add motion to your next site or video.</h2>
-        <p style="margin:0;font-size:16px;line-height:1.55;color:#d4d5db;">Download one file and start with any of the 31 shaders, 2 styles and 120 motion effects. It is MIT licensed and free to use.</p>
+        <p style="margin:0;font-size:16px;line-height:1.55;color:#d4d5db;">Download one file and start with any of the 31 shaders, 3 styles and 120 motion effects. It is MIT licensed and free to use.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <a href="./components.html" style="padding:12px 22px;border-radius:999px;background:#f2f2f4;color:#09090b;font-size:14px;font-weight:500;" style-hover="background:#0ea5e9;color:#ffffff;transform:translateY(-1px);box-shadow:0 8px 24px -8px rgba(14,165,233,0.75);">Browse components</a>
           <a href="./shaderfield.js" download="shaderfield.js" style="padding:12px 22px;border-radius:999px;background:rgba(9,9,11,0.6);outline:1px solid rgba(242,242,244,0.3);font-size:14px;" style-hover="outline-color:#0ea5e9;box-shadow:0 0 0 4px rgba(14,165,233,0.12);">Download shaderfield.js</a>
@@ -520,7 +520,7 @@ class Component extends DCLogic {
       ["Copy it out", "Copy the element for your site, record a clip for video, or copy the prompt for your agent.", "Seconds"],
     ];
     const FAQ = [
-      ["What is in the library?", "31 shaders, 2 styles and 120 motion effects. The shaders include GLSL fields, text and glyph shaders, particles and Canvas 2D scenes. The styles turn an image, a video, text or another shader into dither or ASCII. The motion effects cover text, interface details, transitions and light. It all ships in one JavaScript file. Glass Icons is in a separate add-on that needs three.js."],
+      ["What is in the library?", "31 shaders, 3 styles and 120 motion effects. The shaders include GLSL fields, text and glyph shaders, particles and Canvas 2D scenes. The styles turn an image, a video, text or another shader into dither, ASCII or engraving. The motion effects cover text, interface details, transitions and light. It all ships in one JavaScript file. Glass Icons is in a separate add-on that needs three.js."],
       ["Can I use it in commercial work?", "Yes. Shaderfield is MIT licensed, so you can use it in personal, client and commercial projects. Circuit Arcs and Woven Lines are adapted from MIT-licensed shaders by E. T. Carter."],
       ["Do I need React or a build step?", "No. Load the script and use the <shader-field> element. It works in static HTML, React, Vue, Svelte, or anything else that renders to the DOM."],
       ["How does it work with coding agents?", "Open a component, adjust it, then copy the text from its AI prompt tab into your agent. The prompt includes the effect, the palette and your values. There is one version for website sections and one for video backgrounds."],

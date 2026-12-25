@@ -17,7 +17,7 @@
 ## Overview
 
 - **31 shaders.** GLSL fields, text and glyph shaders, particles, Canvas 2D scenes and an optional 3D glass add-on. Each has its own parameters, palettes, cursor interaction, PNG export and video recording.
-- **2 styles.** Dither and ASCII treatments for your own image, video or text, or for any of the shaders.
+- **3 styles.** Dither, ASCII and engraving treatments for your own image, video or text, or for any of the shaders.
 - **120 motion effects.** Text entrances, interface micro-motion, scene transitions and light, all on plain DOM elements.
 - **Three ways to use it.** A `<shader-field>` HTML element for websites, a frame-accurate `render(t)` API for video tools, and a ready-made prompt for AI coding agents.
 
@@ -224,7 +224,7 @@ WebGL2 shaders fall back to a blank canvas where WebGL2 is unavailable.
 
 ### Styles
 
-[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md)
+[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md) · [Engraving](docs/styles/engrave.md)
 
 A style restyles a source. Pick the source with one attribute (or the same option in `mount`):
 
@@ -283,7 +283,7 @@ Each palette has four colours. The shaders blend between them.
 | `sky` | sky blue, pale blue, ice, deep navy | Glyph Graph, Square Field |
 | `dusk` | deep cobalt, muted violet, deep teal, clay | |
 | `mint` | the site green, mint, pale mint, deep green | Square Text, Square Field, ASCII Text |
-| `ledger` | green ink on paper | Asciify, Glyph Graph, Blink |
+| `ledger` | green ink on paper | Asciify, Glyph Graph, Blink, Engraving |
 | `idea` | indigo, cyan, lilac, sky | Sparkle |
 | `synth` | magenta, gold, pink, night | Horizon |
 | `silk` | blush, coral, oxblood, maroon | Silk Swirl, Wave Bands |

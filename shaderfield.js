@@ -1885,6 +1885,24 @@ outColor=vec4(bg+col*l*uGlow*0.35+(col-bg)*clamp(ink*1.25,0.0,1.0)*step(0.5,k)+u
     return (ASCII_ATLAS[i] = { cv: make([" ", ...heavy, "|", "/", "-", "\\"]), n: heavy.length + 1, tot: heavy.length + 5 });
   }
 
+  // Engraving: ink lines that swell with the shade and follow the form; the cursor lifts the plate
+  const F_ENGRAVE = STYLE_HEAD + `
+uniform float uCell; uniform float uAngle; uniform float uRelief; uniform float uWave; uniform float uCross; uniform float uWeight; uniform float uWear; uniform float uLift; uniform vec3 uInk; uniform vec3 uTintC; uniform float uTintA; uniform vec3 uPaper;
+float soft(vec2 p,float r){float s=0.0;for(int i=0;i<6;i++){float a=float(i)*1.0472;s+=lum(src(p+vec2(cos(a),sin(a))*r,r));}return s/6.0;}
+float lines(vec2 p,float deg,float w,float bump){float a=radians(deg);vec2 q=vec2(cos(a)*p.x+sin(a)*p.y,-sin(a)*p.x+cos(a)*p.y)/uCell;
+q.y+=bump+uWave*0.9*sin(q.x*0.16+q.y*0.05);float s=abs(fract(q.y)-0.5)*2.0;float e=min(0.5,1.6/uCell);return smoothstep(e,-e,s-w*(1.0+e)+e*(1.0-min(1.0,w*8.0)));}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;vec2 m=(f-uM.xy)/(uRes.y*0.26);float lift=uM.z*uLift*exp(-dot(m,m)*2.0);
+float form=soft(f,uCell*2.2);float bump=form*uRelief*4.0+lift*3.0;
+float l=lum(src(f,uCell*0.5));float d=clamp((1.0-l)*uWeight,0.0,1.0);
+float w=smoothstep(0.03,0.95,d)*0.82+0.05*smoothstep(0.02,0.1,d);
+float ink=lines(f,uAngle,w,bump);
+float x=smoothstep(0.5,1.0,d)*uCross;ink=max(ink,lines(f,uAngle+58.0,x*0.6,bump*0.6)*step(0.01,x));
+float x2=smoothstep(0.78,1.05,d)*uCross;ink=max(ink,lines(f,uAngle-52.0,x2*0.5,-bump*0.5)*step(0.01,x2));
+float n=vn(f/(uPx*1.6));ink*=1.0-uWear*(0.55*smoothstep(0.45,0.95,n)+0.25*vn(f/(uPx*40.0)));
+vec3 paper=uPaper*(1.0-0.03*vn(f/(uPx*2.0))-0.03*vn(f/(uPx*60.0)));
+paper=mix(paper,paper*mix(vec3(1.0),uTintC,0.55),uTintA*smoothstep(0.05,0.8,d));
+outColor=vec4(mix(paper,uInk,ink*0.96),1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -1902,8 +1920,16 @@ outColor=vec4(bg+col*l*uGlow*0.35+(col-bg)*clamp(ink*1.25,0.0,1.0)*step(0.5,k)+u
       frag: F_ASCIIART,
       uniforms: (c, p, e) => { const a = asciiAtlas(Math.max(0, Math.min(3, Math.round(p.chars)))), r = darkRamp(c.pal); return { ...styleBase(c, p, e), uAtlas: a.cv, uN: a.n, uTot: a.tot, uCell: Math.max(4, Math.round(p.cell * c.pr)), uEdge: p.edges, uKeep: p.keep, uGlow: p.glow, uFlick: p.flick, uStir: p.stir, uStep: Math.floor(c.t * 10 + 1e-6) % 997, uP0: c.pal[0], uP2: r[r.length - 1], uGround: r[0].map(v => v * 0.35) }; },
     },
+    engrave: {
+      name: "Engraving", from: "Banknote style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "ledger", palettes: ["ledger", "pixel", "silk", "heat"], over: "halo", overFlip: true, light: true,
+      desc: "Any image, video, text or shader cut into fine ink lines that swell in the shadows.",
+      hint: "Move to lift the plate",
+      params: styleParams([P("cell", "Line spacing", 3, 24, 0.5, 6), P("angle", "Angle", -90, 90, 1, 20, "°"), P("weight", "Line weight", 0.3, 1.6, 0.01, 1), P("relief", "Relief", 0, 2, 0.01, 0.7), P("wave", "Wave", 0, 2, 0.01, 0.4), P("cross", "Cross-hatch", 0, 1, 0.01, 0.8), P("wash", "Second ink", 0, 1, 0.01, 0.35), P("wear", "Ink wear", 0, 1, 0.01, 0.2), P("lift", "Lift", 0, 1, 0.01, 0.6)]),
+      frag: F_ENGRAVE,
+      uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uCell: Math.max(2, p.cell * c.pr), uAngle: p.angle, uWeight: p.weight, uRelief: p.relief, uWave: p.wave, uCross: p.cross, uTintA: p.wash, uTintC: c.pal[0], uWear: p.wear, uLift: p.lift, uInk: r[0].map(v => v * 0.8), uPaper: [0.965, 0.95, 0.905] }; },
+    },
   });
-  const STYLES = ["dither", "ascii"];
+  const STYLES = ["dither", "ascii", "engrave"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
