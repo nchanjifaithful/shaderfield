@@ -5,7 +5,7 @@
 Every shader, style and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Styles](#styles) · 1
+- [Styles](#styles) · 2
 - [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
@@ -111,12 +111,14 @@ A style is applied to something else: an image, a video, text, or any shader abo
 <table width="100%">
 <tr>
 <td width="50%" valign="top"><a href="styles/dither.md"><img src="../assets/style-previews/dither.png" width="280" alt="Dither"></a><br><b><a href="styles/dither.md">Dither</a></b><br><sub><code>dither</code></sub></td>
+<td width="50%" valign="top"><a href="styles/ascii.md"><img src="../assets/style-previews/ascii.png" width="280" alt="ASCII"></a><br><b><a href="styles/ascii.md">ASCII</a></b><br><sub><code>ascii</code></sub></td>
 </tr>
 </table>
 
 | Style | ID | Renderer | Description |
 |---|---|---|---|
 | [Dither](styles/dither.md) | `dither` | GLSL · WebGL 2 | Repaints an image, a video, text or another shader in a few flat colours on a visible pixel grid. |
+| [ASCII](styles/ascii.md) | `ascii` | GLSL · WebGL 2 | Types out an image, a video, text or another shader in characters, with strokes that follow its edges. |
 
 ## Motion effects
 

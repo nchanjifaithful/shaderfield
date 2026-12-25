@@ -17,7 +17,7 @@
 ## Overview
 
 - **31 shaders.** GLSL fields, text and glyph shaders, particles, Canvas 2D scenes and an optional 3D glass add-on. Each has its own parameters, palettes, cursor interaction, PNG export and video recording.
-- **1 style.** A dither treatment for your own image, video or text, or for any of the shaders.
+- **2 styles.** Dither and ASCII treatments for your own image, video or text, or for any of the shaders.
 - **120 motion effects.** Text entrances, interface micro-motion, scene transitions and light, all on plain DOM elements.
 - **Three ways to use it.** A `<shader-field>` HTML element for websites, a frame-accurate `render(t)` API for video tools, and a ready-made prompt for AI coding agents.
 
@@ -224,7 +224,7 @@ WebGL2 shaders fall back to a blank canvas where WebGL2 is unavailable.
 
 ### Styles
 
-[Dither](docs/styles/dither.md)
+[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md)
 
 A style restyles a source. Pick the source with one attribute (or the same option in `mount`):
 
@@ -278,7 +278,7 @@ Each palette has four colours. The shaders blend between them.
 | `aqua` | sky, aqua, white, navy | Halo |
 | `heat` | blue, red-orange, yellow, deep navy | Thermal |
 | `mono` | cool greys | Sand Text, Iron Filings, Magnet Snap, Cube Tunnel, Orbit Rings, Glass Icons |
-| `phosphor` | terminal greens | Sweep, Matrix |
+| `phosphor` | terminal greens | Sweep, Matrix, ASCII |
 | `cobalt` | electric blues | Stage Light, Dot Globe |
 | `sky` | sky blue, pale blue, ice, deep navy | Glyph Graph, Square Field |
 | `dusk` | deep cobalt, muted violet, deep teal, clay | |

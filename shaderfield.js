@@ -1861,6 +1861,30 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
   // Palette sorted dark to light, with a near-black step added when it has no dark colour
   function darkRamp(pal) { const r = pal.slice().sort((a, b) => lum3(a) - lum3(b)); return lum3(r[0]) > 0.2 ? [r[0].map(v => v * 0.1), ...r] : r; }
 
+  // ASCII: characters chosen by brightness, with strokes that follow edges; the cursor scrambles them
+  const F_ASCIIART = STYLE_HEAD + `
+uniform sampler2D uAtlas; uniform float uCell; uniform float uN; uniform float uTot; uniform float uEdge; uniform float uKeep; uniform float uGlow; uniform float uFlick; uniform float uStep; uniform float uStir; uniform vec3 uP0; uniform vec3 uP2; uniform vec3 uGround;
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;vec2 cell=vec2(max(2.0,floor(uCell*0.6)),uCell);
+vec2 id=floor(f/cell),q=f/cell-id,ctr=(id+0.5)*cell;vec3 c=src(ctr,cell.x*1.3);float l=lum(c);
+vec2 o=cell*0.6;float a=lum(src(ctr+vec2(-o.x,-o.y),cell.x)),b=lum(src(ctr+vec2(o.x,-o.y),cell.x)),d=lum(src(ctr+vec2(-o.x,o.y),cell.x)),e=lum(src(ctr+o,cell.x));
+vec2 g=vec2(b+e-a-d,d+e-a-b);float k=floor(clamp(l,0.0,0.999)*uN);
+if(length(g)>mix(2.0,0.2,uEdge)&&uEdge>0.0&&l<0.8)k=uN+mod(floor(atan(g.y,g.x)/0.7853982+2.5),4.0);
+float near=uM.z*uStir*(1.0-smoothstep(0.1,1.0,length(ctr-uM.xy)/(uRes.y*0.22)));float h=h21(id+uStep*7.0);
+if(h<near*0.8+uFlick*0.12*step(1.0,k))k=1.0+floor(h21(id*1.7+uStep*3.0)*(uN-1.0));
+float ink=textureLod(uAtlas,vec2((k+0.5+(q.x-0.5)*0.9)/uTot,q.y),max(0.0,log2(64.0/uCell))).r;
+vec3 tone=mix(mix(uP0*0.22,uP0,smoothstep(0.1,0.7,l)),uP2,smoothstep(0.65,0.95,l));
+vec3 own=c/max(0.25,max(c.r,max(c.g,c.b)))*(0.35+0.65*l);vec3 col=mix(tone,own,uKeep);
+vec3 bg=mix(uGround,uGround*0.4,uKeep);
+outColor=vec4(bg+col*l*uGlow*0.35+(col-bg)*clamp(ink*1.25,0.0,1.0)*step(0.5,k)+uP2*near*ink*0.3,1.0);}`;
+  const ASCII_SETS = [".:-=+*#%@", ".,;il1tfLCG08@", "/()<>{}[]=+*&#$", "1732469580"], ASCII_ATLAS = {};
+  // One row of 48 x 64 px glyphs: blank, the set from light to heavy (measured, since fonts differ), then the edge strokes
+  function asciiAtlas(i) {
+    if (ASCII_ATLAS[i]) return ASCII_ATLAS[i];
+    const W = 48, H = 64, make = (s) => { const c = document.createElement("canvas"); c.width = W * s.length; c.height = H; const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#000"; x.fillRect(0, 0, c.width, H); x.fillStyle = "#fff"; x.font = "700 60px ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace"; x.textAlign = "center"; x.textBaseline = "middle"; s.forEach((ch, k) => x.fillText(ch, (k + 0.5) * W, H * 0.53)); return c; };
+    const set = [...ASCII_SETS[i]], d = make(set).getContext("2d"), heavy = set.map((ch, k) => { const p = d.getImageData(k * W, 0, W, H).data; let n = 0; for (let j = 0; j < p.length; j += 4) n += p[j]; return [n, ch]; }).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+    return (ASCII_ATLAS[i] = { cv: make([" ", ...heavy, "|", "/", "-", "\\"]), n: heavy.length + 1, tot: heavy.length + 5 });
+  }
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -1870,8 +1894,16 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
       frag: F_DITHER,
       uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uCell: Math.max(1, Math.round(p.cell * c.pr)), uLevels: Math.round(p.levels), uPattern: p.pattern, uSpread: p.spread, uKeep: p.keep >= 0.5 ? 1 : 0, uLens: p.lens, uN: r.length, uR0: r[0], uR1: r[1], uR2: r[2], uR3: r[3], uR4: r[4] || r[3] }; },
     },
+    ascii: {
+      name: "ASCII", from: "Terminal style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "phosphor", over: "swirl",
+      desc: "Any image, video, text or shader typed out in characters, with strokes that follow its edges.",
+      hint: "Move to scramble the characters",
+      params: styleParams([P("cell", "Character size", 6, 40, 1, 12), P("chars", "Character set", 0, 3, 1, 0), P("edges", "Edge strokes", 0, 1, 0.01, 0.6), P("keep", "Source colours", 0, 1, 0.01, 0), P("glow", "Glow", 0, 1, 0.01, 0.3), P("flick", "Flicker", 0, 1, 0.01, 0.15), P("stir", "Scramble", 0, 1, 0.01, 0.8)], { contrast: 1.4 }),
+      frag: F_ASCIIART,
+      uniforms: (c, p, e) => { const a = asciiAtlas(Math.max(0, Math.min(3, Math.round(p.chars)))), r = darkRamp(c.pal); return { ...styleBase(c, p, e), uAtlas: a.cv, uN: a.n, uTot: a.tot, uCell: Math.max(4, Math.round(p.cell * c.pr)), uEdge: p.edges, uKeep: p.keep, uGlow: p.glow, uFlick: p.flick, uStir: p.stir, uStep: Math.floor(c.t * 10 + 1e-6) % 997, uP0: c.pal[0], uP2: r[r.length - 1], uGround: r[0].map(v => v * 0.35) }; },
+    },
   });
-  const STYLES = ["dither"];
+  const STYLES = ["dither", "ascii"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
