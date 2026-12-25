@@ -23,6 +23,9 @@
     ledger: [[0.122, 0.616, 0.333], [0.086, 0.086, 0.086], [0.35, 0.8, 0.5], [0.98, 0.98, 0.973]],
     silk: [[1.0, 0.82, 0.82], [1.0, 0.541, 0.541], [0.4, 0.0, 0.0], [0.2, 0.0, 0.0]],
     pixel: [[0.161, 0.678, 1.0], [1.0, 0.0, 0.302], [1.0, 0.925, 0.153], [0.114, 0.169, 0.325]],
+    cmyk: [[0.0, 0.68, 0.94], [0.93, 0.0, 0.55], [1.0, 0.95, 0.0], [0.09, 0.09, 0.1]],
+    pop: [[0.0, 0.341, 1.0], [1.0, 0.18, 0.18], [1.0, 0.902, 0.0], [0.04, 0.04, 0.04]],
+    riso: [[0.0, 0.471, 0.749], [1.0, 0.282, 0.69], [1.0, 0.91, 0.0], [0.0, 0.663, 0.361]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -1861,6 +1864,62 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
   // Palette sorted dark to light, with a near-black step added when it has no dark colour
   function darkRamp(pal) { const r = pal.slice().sort((a, b) => lum3(a) - lum3(b)); return lum3(r[0]) > 0.2 ? [r[0].map(v => v * 0.1), ...r] : r; }
 
+  // ASCII: characters chosen by brightness, with strokes that follow edges; the cursor scrambles them
+  const F_ASCIIART = STYLE_HEAD + `
+uniform sampler2D uAtlas; uniform float uCell; uniform float uN; uniform float uTot; uniform float uEdge; uniform float uKeep; uniform float uGlow; uniform float uFlick; uniform float uStep; uniform float uStir; uniform vec3 uP0; uniform vec3 uP2; uniform vec3 uGround;
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;vec2 cell=vec2(max(2.0,floor(uCell*0.6)),uCell);
+vec2 id=floor(f/cell),q=f/cell-id,ctr=(id+0.5)*cell;vec3 c=src(ctr,cell.x*1.3);float l=lum(c);
+vec2 o=cell*0.6;float a=lum(src(ctr+vec2(-o.x,-o.y),cell.x)),b=lum(src(ctr+vec2(o.x,-o.y),cell.x)),d=lum(src(ctr+vec2(-o.x,o.y),cell.x)),e=lum(src(ctr+o,cell.x));
+vec2 g=vec2(b+e-a-d,d+e-a-b);float k=floor(clamp(l,0.0,0.999)*uN);
+if(length(g)>mix(2.0,0.2,uEdge)&&uEdge>0.0&&l<0.8)k=uN+mod(floor(atan(g.y,g.x)/0.7853982+2.5),4.0);
+float near=uM.z*uStir*(1.0-smoothstep(0.1,1.0,length(ctr-uM.xy)/(uRes.y*0.22)));float h=h21(id+uStep*7.0);
+if(h<near*0.8+uFlick*0.12*step(1.0,k))k=1.0+floor(h21(id*1.7+uStep*3.0)*(uN-1.0));
+float ink=textureLod(uAtlas,vec2((k+0.5+(q.x-0.5)*0.9)/uTot,q.y),max(0.0,log2(64.0/uCell))).r;
+vec3 tone=mix(mix(uP0*0.22,uP0,smoothstep(0.1,0.7,l)),uP2,smoothstep(0.65,0.95,l));
+vec3 own=c/max(0.25,max(c.r,max(c.g,c.b)))*(0.35+0.65*l);vec3 col=mix(tone,own,uKeep);
+vec3 bg=mix(uGround,uGround*0.4,uKeep);
+outColor=vec4(bg+col*l*uGlow*0.35+(col-bg)*clamp(ink*1.25,0.0,1.0)*step(0.5,k)+uP2*near*ink*0.3,1.0);}`;
+  const ASCII_SETS = [".:-=+*#%@", ".,;il1tfLCG08@", "/()<>{}[]=+*&#$", "1732469580"], ASCII_ATLAS = {};
+  // One row of 48 x 64 px glyphs: blank, the set from light to heavy (measured, since fonts differ), then the edge strokes
+  function asciiAtlas(i) {
+    if (ASCII_ATLAS[i]) return ASCII_ATLAS[i];
+    const W = 48, H = 64, make = (s) => { const c = document.createElement("canvas"); c.width = W * s.length; c.height = H; const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#000"; x.fillRect(0, 0, c.width, H); x.fillStyle = "#fff"; x.font = "700 60px ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace"; x.textAlign = "center"; x.textBaseline = "middle"; s.forEach((ch, k) => x.fillText(ch, (k + 0.5) * W, H * 0.53)); return c; };
+    const set = [...ASCII_SETS[i]], d = make(set).getContext("2d"), heavy = set.map((ch, k) => { const p = d.getImageData(k * W, 0, W, H).data; let n = 0; for (let j = 0; j < p.length; j += 4) n += p[j]; return [n, ch]; }).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+    return (ASCII_ATLAS[i] = { cv: make([" ", ...heavy, "|", "/", "-", "\\"]), n: heavy.length + 1, tot: heavy.length + 5 });
+  }
+
+  // Engraving: ink lines that swell with the shade and follow the form; the cursor lifts the plate
+  const F_ENGRAVE = STYLE_HEAD + `
+uniform float uCell; uniform float uAngle; uniform float uRelief; uniform float uWave; uniform float uCross; uniform float uWeight; uniform float uWear; uniform float uLift; uniform vec3 uInk; uniform vec3 uTintC; uniform float uTintA; uniform vec3 uPaper;
+float soft(vec2 p,float r){float s=0.0;for(int i=0;i<6;i++){float a=float(i)*1.0472;s+=lum(src(p+vec2(cos(a),sin(a))*r,r));}return s/6.0;}
+float lines(vec2 p,float deg,float w,float bump){float a=radians(deg);vec2 q=vec2(cos(a)*p.x+sin(a)*p.y,-sin(a)*p.x+cos(a)*p.y)/uCell;
+q.y+=bump+uWave*0.9*sin(q.x*0.16+q.y*0.05);float s=abs(fract(q.y)-0.5)*2.0;float e=min(0.5,1.6/uCell);return smoothstep(e,-e,s-w*(1.0+e)+e*(1.0-min(1.0,w*8.0)));}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;vec2 m=(f-uM.xy)/(uRes.y*0.26);float lift=uM.z*uLift*exp(-dot(m,m)*2.0);
+float form=soft(f,uCell*2.2);float bump=form*uRelief*4.0+lift*3.0;
+float l=lum(src(f,uCell*0.5));float d=clamp((1.0-l)*uWeight,0.0,1.0);
+float w=smoothstep(0.03,0.95,d)*0.82+0.05*smoothstep(0.02,0.1,d);
+float ink=lines(f,uAngle,w,bump);
+float x=smoothstep(0.5,1.0,d)*uCross;ink=max(ink,lines(f,uAngle+58.0,x*0.6,bump*0.6)*step(0.01,x));
+float x2=smoothstep(0.78,1.05,d)*uCross;ink=max(ink,lines(f,uAngle-52.0,x2*0.5,-bump*0.5)*step(0.01,x2));
+float n=vn(f/(uPx*1.6));ink*=1.0-uWear*(0.55*smoothstep(0.45,0.95,n)+0.25*vn(f/(uPx*40.0)));
+vec3 paper=uPaper*(1.0-0.03*vn(f/(uPx*2.0))-0.03*vn(f/(uPx*60.0)));
+paper=mix(paper,paper*mix(vec3(1.0),uTintC,0.55),uTintA*smoothstep(0.05,0.8,d));
+outColor=vec4(mix(paper,uInk,ink*0.96),1.0);}`;
+
+  // Halftone: four rotated ink screens on paper; the cursor is a print loupe
+  const F_HALFTONE = STYLE_HEAD + `
+uniform float uCell; uniform float uAngle; uniform float uSoft; uniform float uDetail; uniform float uSpot; uniform float uLoupe; uniform vec3 uI0; uniform vec3 uI1; uniform vec3 uI2; uniform vec3 uI3; uniform vec3 uPaper;
+vec4 sep(vec3 rgb){if(uSpot>0.5)return vec4(0.0,0.0,0.0,1.0-lum(rgb));vec3 c=1.0-rgb;float k=min(c.x,min(c.y,c.z));float g=k*smoothstep(0.1,0.9,k);return vec4((c-g)/(1.0-g*0.85),g);}
+float dots(vec2 p,float deg,int ch,float mag){float a=radians(deg);mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a));vec2 q=r*p/uCell;vec2 ctr=(floor(q)+0.5)*uCell*r;
+float v=sep(src(mix(ctr,p,uDetail),uCell*mix(0.9,0.35,uDetail)))[ch];v=clamp(v,0.0,1.0);
+vec2 w=cos((fract(q)-0.5)*6.2831853);float s=0.5+0.25*(w.x+w.y);float e=min(0.45,1.7/(uCell*mag)+uSoft*0.4);
+return smoothstep(-e,e,s-mix(1.0+e,-e,v));}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float d=length(f-uM.xy)/(uRes.y*0.24);float z=uM.z*uLoupe*(1.0-smoothstep(0.55,1.0,d));float mag=1.0+z*1.8;vec2 p=f+(uM.xy-f)*(1.0-1.0/mag);
+vec3 col=uPaper;
+if(uSpot<0.5){col*=mix(vec3(1.0),uI2,dots(p,uAngle-45.0,2,mag));col*=mix(vec3(1.0),uI0,dots(p,uAngle-30.0,0,mag));col*=mix(vec3(1.0),uI1,dots(p,uAngle+30.0,1,mag));}
+col*=mix(vec3(1.0),uI3,dots(p,uAngle,3,mag));
+outColor=vec4(col,1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -1870,8 +1929,32 @@ outColor=vec4(clamp(q,0.0,1.0),1.0);}`;
       frag: F_DITHER,
       uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uCell: Math.max(1, Math.round(p.cell * c.pr)), uLevels: Math.round(p.levels), uPattern: p.pattern, uSpread: p.spread, uKeep: p.keep >= 0.5 ? 1 : 0, uLens: p.lens, uN: r.length, uR0: r[0], uR1: r[1], uR2: r[2], uR3: r[3], uR4: r[4] || r[3] }; },
     },
+    ascii: {
+      name: "ASCII", from: "Terminal style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "phosphor", over: "swirl",
+      desc: "Any image, video, text or shader typed out in characters, with strokes that follow its edges.",
+      hint: "Move to scramble the characters",
+      params: styleParams([P("cell", "Character size", 6, 40, 1, 12), P("chars", "Character set", 0, 3, 1, 0), P("edges", "Edge strokes", 0, 1, 0.01, 0.6), P("keep", "Source colours", 0, 1, 0.01, 0), P("glow", "Glow", 0, 1, 0.01, 0.3), P("flick", "Flicker", 0, 1, 0.01, 0.15), P("stir", "Scramble", 0, 1, 0.01, 0.8)], { contrast: 1.4 }),
+      frag: F_ASCIIART,
+      uniforms: (c, p, e) => { const a = asciiAtlas(Math.max(0, Math.min(3, Math.round(p.chars)))), r = darkRamp(c.pal); return { ...styleBase(c, p, e), uAtlas: a.cv, uN: a.n, uTot: a.tot, uCell: Math.max(4, Math.round(p.cell * c.pr)), uEdge: p.edges, uKeep: p.keep, uGlow: p.glow, uFlick: p.flick, uStir: p.stir, uStep: Math.floor(c.t * 10 + 1e-6) % 997, uP0: c.pal[0], uP2: r[r.length - 1], uGround: r[0].map(v => v * 0.35) }; },
+    },
+    engrave: {
+      name: "Engraving", from: "Banknote style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "ledger", palettes: ["ledger", "pixel", "silk", "heat"], over: "halo", overFlip: true, light: true,
+      desc: "Any image, video, text or shader cut into fine ink lines that swell in the shadows.",
+      hint: "Move to lift the plate",
+      params: styleParams([P("cell", "Line spacing", 3, 24, 0.5, 6), P("angle", "Angle", -90, 90, 1, 20, "°"), P("weight", "Line weight", 0.3, 1.6, 0.01, 1), P("relief", "Relief", 0, 2, 0.01, 0.7), P("wave", "Wave", 0, 2, 0.01, 0.4), P("cross", "Cross-hatch", 0, 1, 0.01, 0.8), P("wash", "Second ink", 0, 1, 0.01, 0.35), P("wear", "Ink wear", 0, 1, 0.01, 0.2), P("lift", "Lift", 0, 1, 0.01, 0.6)]),
+      frag: F_ENGRAVE,
+      uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uCell: Math.max(2, p.cell * c.pr), uAngle: p.angle, uWeight: p.weight, uRelief: p.relief, uWave: p.wave, uCross: p.cross, uTintA: p.wash, uTintC: c.pal[0], uWear: p.wear, uLift: p.lift, uInk: r[0].map(v => v * 0.8), uPaper: [0.965, 0.95, 0.905] }; },
+    },
+    halftone: {
+      name: "Halftone", from: "Pop style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "cmyk", palettes: ["cmyk", "pop", "riso", "silk"], over: "swirl", light: true,
+      desc: "Four ink screens turn any image, video, text or shader into printed dots.",
+      hint: "Move to look through a loupe",
+      params: styleParams([P("cell", "Dot size", 3, 40, 0.5, 7), P("angle", "Angle", 0, 90, 1, 45, "°"), P("detail", "Detail", 0, 1, 0.01, 0.4), P("soft", "Softness", 0, 1, 0.01, 0.05), P("spot", "One ink", 0, 1, 1, 0), P("loupe", "Loupe", 0, 1, 0.01, 0.7)]),
+      frag: F_HALFTONE,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(2, p.cell * c.pr), uAngle: p.angle, uSoft: p.soft, uDetail: p.detail, uSpot: p.spot, uLoupe: p.loupe, uI0: c.pal[0], uI1: c.pal[1], uI2: c.pal[2], uI3: c.pal[3], uPaper: [0.985, 0.975, 0.95] }),
+    },
   });
-  const STYLES = ["dither"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
