@@ -23,6 +23,9 @@
     ledger: [[0.122, 0.616, 0.333], [0.086, 0.086, 0.086], [0.35, 0.8, 0.5], [0.98, 0.98, 0.973]],
     silk: [[1.0, 0.82, 0.82], [1.0, 0.541, 0.541], [0.4, 0.0, 0.0], [0.2, 0.0, 0.0]],
     pixel: [[0.161, 0.678, 1.0], [1.0, 0.0, 0.302], [1.0, 0.925, 0.153], [0.114, 0.169, 0.325]],
+    cmyk: [[0.0, 0.68, 0.94], [0.93, 0.0, 0.55], [1.0, 0.95, 0.0], [0.09, 0.09, 0.1]],
+    pop: [[0.0, 0.341, 1.0], [1.0, 0.18, 0.18], [1.0, 0.902, 0.0], [0.04, 0.04, 0.04]],
+    riso: [[0.0, 0.471, 0.749], [1.0, 0.282, 0.69], [1.0, 0.91, 0.0], [0.0, 0.663, 0.361]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -1903,6 +1906,20 @@ vec3 paper=uPaper*(1.0-0.03*vn(f/(uPx*2.0))-0.03*vn(f/(uPx*60.0)));
 paper=mix(paper,paper*mix(vec3(1.0),uTintC,0.55),uTintA*smoothstep(0.05,0.8,d));
 outColor=vec4(mix(paper,uInk,ink*0.96),1.0);}`;
 
+  // Halftone: four rotated ink screens on paper; the cursor is a print loupe
+  const F_HALFTONE = STYLE_HEAD + `
+uniform float uCell; uniform float uAngle; uniform float uSoft; uniform float uDetail; uniform float uSpot; uniform float uLoupe; uniform vec3 uI0; uniform vec3 uI1; uniform vec3 uI2; uniform vec3 uI3; uniform vec3 uPaper;
+vec4 sep(vec3 rgb){if(uSpot>0.5)return vec4(0.0,0.0,0.0,1.0-lum(rgb));vec3 c=1.0-rgb;float k=min(c.x,min(c.y,c.z));float g=k*smoothstep(0.1,0.9,k);return vec4((c-g)/(1.0-g*0.85),g);}
+float dots(vec2 p,float deg,int ch,float mag){float a=radians(deg);mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a));vec2 q=r*p/uCell;vec2 ctr=(floor(q)+0.5)*uCell*r;
+float v=sep(src(mix(ctr,p,uDetail),uCell*mix(0.9,0.35,uDetail)))[ch];v=clamp(v,0.0,1.0);
+vec2 w=cos((fract(q)-0.5)*6.2831853);float s=0.5+0.25*(w.x+w.y);float e=min(0.45,1.7/(uCell*mag)+uSoft*0.4);
+return smoothstep(-e,e,s-mix(1.0+e,-e,v));}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float d=length(f-uM.xy)/(uRes.y*0.24);float z=uM.z*uLoupe*(1.0-smoothstep(0.55,1.0,d));float mag=1.0+z*1.8;vec2 p=f+(uM.xy-f)*(1.0-1.0/mag);
+vec3 col=uPaper;
+if(uSpot<0.5){col*=mix(vec3(1.0),uI2,dots(p,uAngle-45.0,2,mag));col*=mix(vec3(1.0),uI0,dots(p,uAngle-30.0,0,mag));col*=mix(vec3(1.0),uI1,dots(p,uAngle+30.0,1,mag));}
+col*=mix(vec3(1.0),uI3,dots(p,uAngle,3,mag));
+outColor=vec4(col,1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -1928,8 +1945,16 @@ outColor=vec4(mix(paper,uInk,ink*0.96),1.0);}`;
       frag: F_ENGRAVE,
       uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uCell: Math.max(2, p.cell * c.pr), uAngle: p.angle, uWeight: p.weight, uRelief: p.relief, uWave: p.wave, uCross: p.cross, uTintA: p.wash, uTintC: c.pal[0], uWear: p.wear, uLift: p.lift, uInk: r[0].map(v => v * 0.8), uPaper: [0.965, 0.95, 0.905] }; },
     },
+    halftone: {
+      name: "Halftone", from: "Pop style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "cmyk", palettes: ["cmyk", "pop", "riso", "silk"], over: "swirl", light: true,
+      desc: "Four ink screens turn any image, video, text or shader into printed dots.",
+      hint: "Move to look through a loupe",
+      params: styleParams([P("cell", "Dot size", 3, 40, 0.5, 7), P("angle", "Angle", 0, 90, 1, 45, "°"), P("detail", "Detail", 0, 1, 0.01, 0.4), P("soft", "Softness", 0, 1, 0.01, 0.05), P("spot", "One ink", 0, 1, 1, 0), P("loupe", "Loupe", 0, 1, 0.01, 0.7)]),
+      frag: F_HALFTONE,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(2, p.cell * c.pr), uAngle: p.angle, uSoft: p.soft, uDetail: p.detail, uSpot: p.spot, uLoupe: p.loupe, uI0: c.pal[0], uI1: c.pal[1], uI2: c.pal[2], uI3: c.pal[3], uPaper: [0.985, 0.975, 0.95] }),
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);

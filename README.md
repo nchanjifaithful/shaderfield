@@ -17,7 +17,7 @@
 ## Overview
 
 - **31 shaders.** GLSL fields, text and glyph shaders, particles, Canvas 2D scenes and an optional 3D glass add-on. Each has its own parameters, palettes, cursor interaction, PNG export and video recording.
-- **3 styles.** Dither, ASCII and engraving treatments for your own image, video or text, or for any of the shaders.
+- **4 styles.** Dither, ASCII, engraving and halftone treatments for your own image, video or text, or for any of the shaders.
 - **120 motion effects.** Text entrances, interface micro-motion, scene transitions and light, all on plain DOM elements.
 - **Three ways to use it.** A `<shader-field>` HTML element for websites, a frame-accurate `render(t)` API for video tools, and a ready-made prompt for AI coding agents.
 
@@ -224,13 +224,13 @@ WebGL2 shaders fall back to a blank canvas where WebGL2 is unavailable.
 
 ### Styles
 
-[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md) · [Engraving](docs/styles/engrave.md)
+[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md) · [Engraving](docs/styles/engrave.md) · [Halftone](docs/styles/halftone.md)
 
 A style restyles a source. Pick the source with one attribute (or the same option in `mount`):
 
 ```html
 <shader-field effect="dither" src="portrait.jpg"></shader-field>
-<shader-field effect="dither" src="clip.mp4"></shader-field>
+<shader-field effect="halftone" src="clip.mp4"></shader-field>
 <shader-field effect="dither" over="horizon"></shader-field>
 <shader-field effect="dither" text="Game|over"></shader-field>
 ```
@@ -288,6 +288,9 @@ Each palette has four colours. The shaders blend between them.
 | `synth` | magenta, gold, pink, night | Horizon |
 | `silk` | blush, coral, oxblood, maroon | Silk Swirl, Wave Bands |
 | `pixel` | sky, red, yellow, navy | Dither |
+| `cmyk` | cyan, magenta, yellow, black | Halftone |
+| `pop` | blue, red, yellow, black | |
+| `riso` | blue, pink, yellow, green spot inks | |
 
 You can add your own at runtime. Use RGB values from 0 to 1:
 
