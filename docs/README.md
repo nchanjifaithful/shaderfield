@@ -5,7 +5,7 @@
 Every shader, style and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Styles](#styles) · 5
+- [Styles](#styles) · 6
 - [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
@@ -119,6 +119,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="styles/fluted.md"><img src="../assets/style-previews/fluted.png" width="280" alt="Fluted Glass"></a><br><b><a href="styles/fluted.md">Fluted Glass</a></b><br><sub><code>fluted</code></sub></td>
+<td width="50%" valign="top"><a href="styles/blueprint.md"><img src="../assets/style-previews/blueprint.png" width="280" alt="Blueprint"></a><br><b><a href="styles/blueprint.md">Blueprint</a></b><br><sub><code>blueprint</code></sub></td>
 </tr>
 </table>
 
@@ -129,6 +130,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 | [Engraving](styles/engrave.md) | `engrave` | GLSL · WebGL 2 | Cuts an image, a video, text or another shader into fine ink lines that swell in the shadows. |
 | [Halftone](styles/halftone.md) | `halftone` | GLSL · WebGL 2 | Prints an image, a video, text or another shader as dots from four rotated ink screens. |
 | [Fluted Glass](styles/fluted.md) | `fluted` | GLSL · WebGL 2 | Shows an image, a video, text or another shader through ribbed glass that bends and splits its light. |
+| [Blueprint](styles/blueprint.md) | `blueprint` | GLSL · WebGL 2 | Drafts an image, a video, text or another shader in white outlines and hatching on a blue grid. |
 
 ## Motion effects
 
