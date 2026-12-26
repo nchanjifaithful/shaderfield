@@ -26,6 +26,7 @@
     cmyk: [[0.0, 0.68, 0.94], [0.93, 0.0, 0.55], [1.0, 0.95, 0.0], [0.09, 0.09, 0.1]],
     pop: [[0.0, 0.341, 1.0], [1.0, 0.18, 0.18], [1.0, 0.902, 0.0], [0.04, 0.04, 0.04]],
     riso: [[0.0, 0.471, 0.749], [1.0, 0.282, 0.69], [1.0, 0.91, 0.0], [0.0, 0.663, 0.361]],
+    blueprint: [[1.0, 1.0, 1.0], [0.612, 0.769, 0.894], [0.114, 0.306, 0.537], [0.043, 0.145, 0.271]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -1920,6 +1921,49 @@ if(uSpot<0.5){col*=mix(vec3(1.0),uI2,dots(p,uAngle-45.0,2,mag));col*=mix(vec3(1.
 col*=mix(vec3(1.0),uI3,dots(p,uAngle,3,mag));
 outColor=vec4(col,1.0);}`;
 
+  // Fluted Glass: ribbed glass that bends and splits what is behind it; the cursor presses it clear
+  const F_FLUTED = STYLE_HEAD + `
+uniform float uCell; uniform float uAngle; uniform float uBend; uniform float uShape; uniform float uFrost; uniform float uSplit; uniform float uRim; uniform float uTint; uniform float uClear; uniform vec3 uP0; uniform vec3 uP2; uniform vec3 uP3;
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float a=radians(uAngle);vec2 ax=vec2(cos(a),sin(a));float s=dot(f-uRes*0.5,ax);
+if(uShape>1.5){vec2 t=vec2(-ax.y,ax.x);s+=sin(dot(f-uRes*0.5,t)/uCell*0.7+uT*0.25)*uCell*0.45;}
+float x=fract(s/uCell+0.5);float q=x*2.0-1.0;float n=uShape>0.5&&uShape<1.5?x*2.0-1.0:q;
+float near=uM.z*uClear*(1.0-smoothstep(0.25,1.0,length(f-uM.xy)/(uRes.y*0.3)));float k=uBend*(1.0-near);
+float r=uShape>0.5&&uShape<1.5?(x-0.5)*1.6:sign(n)*(1.0-sqrt(max(0.0,1.0-n*n*0.96)))*0.9+n*0.3;
+float sz=max(1.0,uFrost*uCell*0.5*(1.0-near));vec2 grain=(vec2(h21(floor(f)),h21(floor(f)+91.0))-0.5)*sz*1.2;
+vec3 c=vec3(0.0);for(int i=0;i<4;i++){float j=(float(i)-1.5)*0.25;vec2 p=f+grain+ax*(r*k*uCell+j*sz)+vec2(-ax.y,ax.x)*j*sz;vec2 e=ax*uSplit*uPx*n*n*sign(n)*(1.0-near);
+c+=vec3(src(p+e,sz).r,src(p,sz).g,src(p-e,sz).b)*0.25;}
+float l=lum(c);c=mix(c,mix(mix(uP3,uP0,smoothstep(0.0,0.6,l)),uP2,smoothstep(0.55,1.0,l)),uTint);
+float px=uPx/uCell*2.0;float rim=uRim*(1.0-near);
+c*=1.0-rim*0.42*smoothstep(0.45,1.0,abs(n))*(uShape>0.5&&uShape<1.5?step(0.0,-n):1.0);
+float hl=exp(-pow((n+0.62)/0.13,2.0))+0.5*exp(-pow((n-0.8)/0.07,2.0));c+=mix(vec3(1.0),uP2,0.35)*hl*rim*(0.07+0.24*l);
+c+=rim*0.12*smoothstep(1.0-px*2.0,1.0,abs(q));
+outColor=vec4(clamp(c,0.0,1.0),1.0);}`;
+
+  // Blueprint: outlines, hatching and a measured grid on cyanotype paper; the cursor is a pair of guides
+  const F_BLUEPRINT = STYLE_HEAD + `
+uniform float uCell; uniform float uLine; uniform float uEdge; uniform float uDetail; uniform float uHatch; uniform float uWear; uniform float uDraw; uniform float uGuide; uniform vec3 uP0; uniform vec3 uP1; uniform vec3 uP2; uniform vec3 uP3;
+vec3 at(vec2 p,float r){return src(p,r);}
+float aaLine(float d,float w){return 1.0-smoothstep(w*0.5-0.5,w*0.5+0.7,d);}
+float grid(vec2 f,float s,float w){vec2 d=abs(fract(f/s+0.5)-0.5)*s;return aaLine(min(d.x,d.y),w);}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float r=max(1.0,uLine*uPx);float o=r*mix(2.4,0.9,uDetail);
+vec2 wob=(vec2(vn(f/(uPx*34.0)),vn(f/(uPx*34.0)+40.0))-0.5)*uPx*1.6;vec2 p=f+wob;
+vec3 a=at(p+vec2(-o,-o),o),b=at(p+vec2(0,-o),o),c=at(p+vec2(o,-o),o),d=at(p+vec2(-o,0),o),e=at(p+vec2(o,0),o),g=at(p+vec2(-o,o),o),h=at(p+vec2(0,o),o),i=at(p+o,o);
+vec3 gx=c+2.0*e+i-a-2.0*d-g,gy=g+2.0*h+i-a-2.0*b-c;vec3 m2=sqrt(gx*gx+gy*gy);float mg=max(m2.r,max(m2.g,m2.b));
+float th=mix(1.6,0.14,uEdge);float edge=smoothstep(th,th*1.9,mg);float faint=smoothstep(th*0.45,th*0.8,mg)*(1.0-edge);
+float l=lum(src(p,uCell*0.12));
+float pitch=max(3.0,uPx*6.0);float u=(f.x+f.y)*0.7071;float dsh=abs(fract(u/pitch)-0.5)*pitch;
+float hs=aaLine(dsh,uPx*1.0)*smoothstep(0.3,0.75,l);float v=(f.x-f.y)*0.7071;hs=max(hs,aaLine(abs(fract(v/pitch)-0.5)*pitch,uPx)*smoothstep(0.62,0.95,l));
+float dash=step(0.42,fract((f.x-f.y)/(uPx*9.0)));
+float pr=clamp(uDraw,0.0,1.0);float sweep=pr*1.25-(f.x/uRes.x*0.7+f.y/uRes.y*0.3)+(vn(f/(uPx*30.0))-0.5)*0.12;float on=smoothstep(0.0,0.02,sweep-0.03),on2=smoothstep(0.0,0.3,sweep-0.12);
+float ink=max(edge*on,max(faint*dash*0.55*on,hs*uHatch*0.6*on2));
+vec3 paper=mix(uP3,uP2,0.55+0.25*vn(f/(uRes.y*0.35)))*(1.0-0.12*uWear*vn(f/(uPx*2.0)));paper+=uP1*uWear*0.05*smoothstep(0.5,0.9,vn(f/(uPx*70.0)+9.0));
+float vg=length(f/uRes-0.5);paper*=1.06-0.4*vg*vg;
+float gr=max(grid(f,uCell,uPx)*0.16,grid(f,uCell*5.0,uPx*1.4)*0.3);vec3 col=mix(paper,uP1,gr*step(3.0,uCell));
+ink*=1.0-uWear*0.5*smoothstep(0.35,0.9,vn(f/(uPx*1.5)));col=mix(col,uP0,clamp(ink,0.0,1.0)*0.94);
+vec2 gd=abs(f-uM.xy);float gl=max(aaLine(gd.x,uPx),aaLine(gd.y,uPx));float tk=max(aaLine(abs(fract(f.x/uCell+0.5)-0.5)*uCell,uPx)*step(gd.y,uPx*5.0),aaLine(abs(fract(f.y/uCell+0.5)-0.5)*uCell,uPx)*step(gd.x,uPx*5.0));
+float rg=aaLine(abs(length(f-uM.xy)-uRes.y*0.06),uPx*1.2);col=mix(col,uP0,uM.z*uGuide*clamp(max(gl*0.7,max(tk,rg)),0.0,1.0));
+outColor=vec4(col,1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -1953,8 +1997,24 @@ outColor=vec4(col,1.0);}`;
       frag: F_HALFTONE,
       uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(2, p.cell * c.pr), uAngle: p.angle, uSoft: p.soft, uDetail: p.detail, uSpot: p.spot, uLoupe: p.loupe, uI0: c.pal[0], uI1: c.pal[1], uI2: c.pal[2], uI3: c.pal[3], uPaper: [0.985, 0.975, 0.95] }),
     },
+    fluted: {
+      name: "Fluted Glass", from: "Glass style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "sky", over: "thermal",
+      desc: "Any image, video, text or shader seen through ribbed glass that bends and splits its light.",
+      hint: "Move to press the glass clear",
+      params: styleParams([P("cell", "Rib width", 8, 200, 1, 44, "px"), P("angle", "Angle", -90, 90, 1, 0, "°"), P("shape", "Rib shape", 0, 2, 1, 0), P("bend", "Bend", 0, 2, 0.01, 1), P("frost", "Frost", 0, 1, 0.01, 0.12), P("split", "Chroma split", 0, 20, 0.1, 5), P("rim", "Rim light", 0, 1, 0.01, 0.6), P("tint", "Tint", 0, 1, 0.01, 0.15), P("clear", "Clear spot", 0, 1, 0.01, 0.9)], { contrast: 1 }),
+      frag: F_FLUTED,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(3, p.cell * c.pr), uAngle: p.angle, uShape: p.shape, uBend: p.bend, uFrost: p.frost, uSplit: p.split, uRim: p.rim, uTint: p.tint, uClear: p.clear, uP0: c.pal[0], uP2: c.pal[2], uP3: c.pal[3] }),
+    },
+    blueprint: {
+      name: "Blueprint", from: "Technical style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "blueprint", palettes: ["blueprint", "cobalt", "sky", "phosphor", "mint"], over: "horizon",
+      desc: "Any image, video, text or shader drafted in white outlines and hatching on a blue grid.",
+      hint: "Move to place the guides",
+      params: styleParams([P("line", "Line width", 0.5, 4, 0.1, 1.2), P("edges", "Edges", 0, 1, 0.01, 0.6), P("detail", "Detail", 0, 1, 0.01, 0.6), P("hatch", "Hatching", 0, 1, 0.01, 0.5), P("cell", "Grid size", 8, 80, 1, 20, "px"), P("wear", "Paper wear", 0, 1, 0.01, 0.4), P("draw", "Drawn", 0, 1, 0.01, 1), P("guide", "Guides", 0, 1, 0.01, 0.8)]),
+      frag: F_BLUEPRINT,
+      uniforms: (c, p, e) => { const r = c.pal.slice().sort((a, b) => lum3(b) - lum3(a)); return { ...styleBase(c, p, e), uLine: p.line, uEdge: p.edges, uDetail: p.detail, uHatch: p.hatch, uCell: Math.max(3, p.cell * c.pr), uWear: p.wear, uDraw: p.draw, uGuide: p.guide, uP0: r[0], uP1: r[1], uP2: r[2].map(v => v * Math.min(1, 0.3 / lum3(r[2]))), uP3: r[3] }; },
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
