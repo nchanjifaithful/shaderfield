@@ -1920,6 +1920,24 @@ if(uSpot<0.5){col*=mix(vec3(1.0),uI2,dots(p,uAngle-45.0,2,mag));col*=mix(vec3(1.
 col*=mix(vec3(1.0),uI3,dots(p,uAngle,3,mag));
 outColor=vec4(col,1.0);}`;
 
+  // Fluted Glass: ribbed glass that bends and splits what is behind it; the cursor presses it clear
+  const F_FLUTED = STYLE_HEAD + `
+uniform float uCell; uniform float uAngle; uniform float uBend; uniform float uShape; uniform float uFrost; uniform float uSplit; uniform float uRim; uniform float uTint; uniform float uClear; uniform vec3 uP0; uniform vec3 uP2; uniform vec3 uP3;
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float a=radians(uAngle);vec2 ax=vec2(cos(a),sin(a));float s=dot(f-uRes*0.5,ax);
+if(uShape>1.5){vec2 t=vec2(-ax.y,ax.x);s+=sin(dot(f-uRes*0.5,t)/uCell*0.7+uT*0.25)*uCell*0.45;}
+float x=fract(s/uCell+0.5);float q=x*2.0-1.0;float n=uShape>0.5&&uShape<1.5?x*2.0-1.0:q;
+float near=uM.z*uClear*(1.0-smoothstep(0.25,1.0,length(f-uM.xy)/(uRes.y*0.3)));float k=uBend*(1.0-near);
+float r=uShape>0.5&&uShape<1.5?(x-0.5)*1.6:sign(n)*(1.0-sqrt(max(0.0,1.0-n*n*0.96)))*0.9+n*0.3;
+float sz=max(1.0,uFrost*uCell*0.5*(1.0-near));vec2 grain=(vec2(h21(floor(f)),h21(floor(f)+91.0))-0.5)*sz*1.2;
+vec3 c=vec3(0.0);for(int i=0;i<4;i++){float j=(float(i)-1.5)*0.25;vec2 p=f+grain+ax*(r*k*uCell+j*sz)+vec2(-ax.y,ax.x)*j*sz;vec2 e=ax*uSplit*uPx*n*n*sign(n)*(1.0-near);
+c+=vec3(src(p+e,sz).r,src(p,sz).g,src(p-e,sz).b)*0.25;}
+float l=lum(c);c=mix(c,mix(mix(uP3,uP0,smoothstep(0.0,0.6,l)),uP2,smoothstep(0.55,1.0,l)),uTint);
+float px=uPx/uCell*2.0;float rim=uRim*(1.0-near);
+c*=1.0-rim*0.42*smoothstep(0.45,1.0,abs(n))*(uShape>0.5&&uShape<1.5?step(0.0,-n):1.0);
+float hl=exp(-pow((n+0.62)/0.13,2.0))+0.5*exp(-pow((n-0.8)/0.07,2.0));c+=mix(vec3(1.0),uP2,0.35)*hl*rim*(0.07+0.24*l);
+c+=rim*0.12*smoothstep(1.0-px*2.0,1.0,abs(q));
+outColor=vec4(clamp(c,0.0,1.0),1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -1953,8 +1971,16 @@ outColor=vec4(col,1.0);}`;
       frag: F_HALFTONE,
       uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(2, p.cell * c.pr), uAngle: p.angle, uSoft: p.soft, uDetail: p.detail, uSpot: p.spot, uLoupe: p.loupe, uI0: c.pal[0], uI1: c.pal[1], uI2: c.pal[2], uI3: c.pal[3], uPaper: [0.985, 0.975, 0.95] }),
     },
+    fluted: {
+      name: "Fluted Glass", from: "Glass style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "sky", over: "thermal",
+      desc: "Any image, video, text or shader seen through ribbed glass that bends and splits its light.",
+      hint: "Move to press the glass clear",
+      params: styleParams([P("cell", "Rib width", 8, 200, 1, 44, "px"), P("angle", "Angle", -90, 90, 1, 0, "°"), P("shape", "Rib shape", 0, 2, 1, 0), P("bend", "Bend", 0, 2, 0.01, 1), P("frost", "Frost", 0, 1, 0.01, 0.12), P("split", "Chroma split", 0, 20, 0.1, 5), P("rim", "Rim light", 0, 1, 0.01, 0.6), P("tint", "Tint", 0, 1, 0.01, 0.15), P("clear", "Clear spot", 0, 1, 0.01, 0.9)], { contrast: 1 }),
+      frag: F_FLUTED,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(3, p.cell * c.pr), uAngle: p.angle, uShape: p.shape, uBend: p.bend, uFrost: p.frost, uSplit: p.split, uRim: p.rim, uTint: p.tint, uClear: p.clear, uP0: c.pal[0], uP2: c.pal[2], uP3: c.pal[3] }),
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
