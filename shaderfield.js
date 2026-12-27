@@ -1964,6 +1964,29 @@ vec2 gd=abs(f-uM.xy);float gl=max(aaLine(gd.x,uPx),aaLine(gd.y,uPx));float tk=ma
 float rg=aaLine(abs(length(f-uM.xy)-uRes.y*0.06),uPx*1.2);col=mix(col,uP0,uM.z*uGuide*clamp(max(gl*0.7,max(tk,rg)),0.0,1.0));
 outColor=vec4(col,1.0);}`;
 
+  // CRT: curved glass, scanlines, a phosphor mask and bloom; the cursor is a magnet, a click degausses
+  const F_CRT = STYLE_HEAD + `
+uniform float uLines; uniform float uScan; uniform float uMask; uniform float uCurve; uniform float uBloom; uniform float uSplit; uniform float uTint; uniform float uNoise; uniform float uRoll; uniform float uShock; uniform vec3 uP0; uniform vec3 uP2; uniform vec3 uP3;
+vec3 phos(vec3 c){float l=max(lum(c),0.75*max(c.r,max(c.g,c.b)));vec3 m=mix(uP3*0.35,uP0,smoothstep(0.0,0.75,l))*min(1.0,0.25+l*1.4);m=mix(m,uP2,smoothstep(0.7,1.0,l)*0.75);return mix(c,m,uTint);}
+vec3 beam(vec2 px,float ln,float size){vec2 e=(px/uRes-0.5)*uSplit*uPx*2.0;px.y=(floor(px.y/ln)+0.5)*ln;return vec3(src(px+e,size).r,src(px,size).g,src(px-e,size).b);}
+void main(){vec2 uv=vec2(vUv.x,1.0-vUv.y);vec2 q=uv*2.0-1.0;q*=1.0+uCurve*0.22*vec2(q.y*q.y,q.x*q.x);
+vec2 aa=2.0/uRes;vec2 b=smoothstep(vec2(1.0)+aa,vec2(1.0)-aa,abs(q));
+if(uCurve>0.0){vec2 cr=max(abs(q)*uRes*0.5-(uRes*0.5-0.09*uCurve*uRes.y),0.0);b*=1.0-smoothstep(-1.0,1.0,length(cr)-0.09*uCurve*uRes.y);}
+float glass=b.x*b.y;vec2 px=(q*0.5+0.5)*uRes;
+vec2 md=px-uM.xy;float mr=length(md)/(uRes.y*0.3);px+=md*uM.z*-0.35*exp(-mr*mr*3.0);
+px.x+=uShock*uRes.x*0.02*sin(px.y/uRes.y*22.0+uT*38.0);px.y+=uShock*uRes.y*0.012*sin(px.x/uRes.x*17.0-uT*31.0);
+float lines=min(uLines,uRes.y/3.0);float ln=uRes.y/lines;
+vec3 c=phos(beam(px,ln,ln*0.55));float l=lum(c);
+float y=fract(px.y/ln)-0.5;float wd=mix(0.2,0.42,l);c*=mix(1.0,exp(-y*y/(2.0*wd*wd))*1.22,uScan);
+float mp=max(3.0,floor(3.0*uPx));float mx=mod(floor(vUv.x*uRes.x),mp)/mp*3.0;vec3 mk=vec3(step(mx,0.999),step(1.0,mx)*step(mx,1.999),step(2.0,mx));
+c*=mix(vec3(1.0),mk*1.5+0.45,uMask*mix(1.0,0.45,uTint));
+vec3 g=vec3(0.0);float gs=uRes.y*0.02;for(int i=0;i<8;i++){float a=float(i)*0.7854;vec2 o=vec2(cos(a),sin(a));g+=src(px+o*gs*0.8,gs)+src(px+o*gs*2.6,gs*2.5)*0.8;}
+c+=phos(g/14.4)*uBloom*0.7;
+float rb=fract(uv.y-uT*0.11);c*=1.0+uRoll*(0.22*smoothstep(0.75,1.0,rb)-0.05);c*=1.0-uRoll*0.05*sin(uT*47.0);
+c+=(h21(floor(px/max(1.0,uPx))+floor(uT*24.0)*17.0)-0.5)*uNoise*(0.35+l);
+c*=1.0-0.5*uCurve*dot(q,q)*0.45;
+outColor=vec4(max(c,0.0)*glass+vec3(0.012)*(1.0-glass),1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -2013,8 +2036,16 @@ outColor=vec4(col,1.0);}`;
       frag: F_BLUEPRINT,
       uniforms: (c, p, e) => { const r = c.pal.slice().sort((a, b) => lum3(b) - lum3(a)); return { ...styleBase(c, p, e), uLine: p.line, uEdge: p.edges, uDetail: p.detail, uHatch: p.hatch, uCell: Math.max(3, p.cell * c.pr), uWear: p.wear, uDraw: p.draw, uGuide: p.guide, uP0: r[0], uP1: r[1], uP2: r[2].map(v => v * Math.min(1, 0.3 / lum3(r[2]))), uP3: r[3] }; },
     },
+    crt: {
+      name: "CRT", from: "Terminal style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "phosphor", over: "horizon",
+      desc: "Any image, video, text or shader on a curved tube with scanlines, phosphor and bloom.",
+      hint: "Move to bend the beam · Click to degauss",
+      params: styleParams([P("lines", "Scanlines", 80, 600, 1, 240), P("scan", "Scanline depth", 0, 1, 0.01, 0.75), P("mask", "Phosphor mask", 0, 1, 0.01, 0.35), P("curve", "Curve", 0, 1, 0.01, 0.45), P("bloom", "Bloom", 0, 1.5, 0.01, 0.7), P("split", "Chroma split", 0, 8, 0.1, 1.5), P("tint", "One phosphor", 0, 1, 0.01, 1), P("roll", "Roll bar", 0, 1, 0.01, 0.35), P("noise", "Noise", 0, 0.5, 0.01, 0.1)]),
+      frag: F_CRT,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uLines: p.lines, uScan: p.scan, uMask: p.mask, uCurve: p.curve, uBloom: p.bloom, uSplit: p.split, uTint: p.tint, uNoise: p.noise, uRoll: p.roll, uShock: c.shockA, uP0: c.pal[0], uP2: c.pal[2], uP3: c.pal[3] }),
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
