@@ -27,6 +27,7 @@
     pop: [[0.0, 0.341, 1.0], [1.0, 0.18, 0.18], [1.0, 0.902, 0.0], [0.04, 0.04, 0.04]],
     riso: [[0.0, 0.471, 0.749], [1.0, 0.282, 0.69], [1.0, 0.91, 0.0], [0.0, 0.663, 0.361]],
     blueprint: [[1.0, 1.0, 1.0], [0.612, 0.769, 0.894], [0.114, 0.306, 0.537], [0.043, 0.145, 0.271]],
+    ukiyo: [[0.122, 0.251, 0.408], [0.784, 0.294, 0.192], [0.925, 0.859, 0.729], [0.478, 0.62, 0.624]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -1987,6 +1988,30 @@ c+=(h21(floor(px/max(1.0,uPx))+floor(uT*24.0)*17.0)-0.5)*uNoise*(0.35+l);
 c*=1.0-0.5*uCurve*dot(q,q)*0.45;
 outColor=vec4(max(c,0.0)*glass+vec3(0.012)*(1.0-glass),1.0);}`;
 
+  // Woodblock: flat colour blocks, key lines and wood grain; the cursor sends a ripple through the print
+  const F_WOODBLOCK = STYLE_HEAD + `
+uniform float uLevels; uniform float uSmooth; uniform float uLine; uniform float uGrain; uniform float uShade; uniform float uShift; uniform float uRip; uniform vec3 uR0; uniform vec3 uR1; uniform vec3 uR2; uniform vec3 uR3; uniform vec3 uR4; uniform float uN; uniform vec3 uPaper;
+vec3 ramp(float x){x=clamp(x,0.0,1.0)*uN;vec3 c=mix(uR0,uR1,clamp(x,0.0,1.0));c=mix(c,uR2,clamp(x-1.0,0.0,1.0));c=mix(c,uR3,clamp(x-2.0,0.0,1.0));c=mix(c,uR4,clamp(x-3.0,0.0,1.0));return mix(c,uPaper,clamp(x-uN+1.0,0.0,1.0));}
+vec3 flat_(float t){return ramp(floor(t*uN+0.5)/uN);}
+float tone(vec2 p){float r=max(1.0,uSmooth*uPx);float s=lum(src(p,r)),a0=s,a1=s;s*=2.0;float w=2.0;for(int i=0;i<8;i++){float a=float(i)*2.399963;float k=sqrt((float(i)+0.5)/8.0);float q=1.0-0.6*k,t=lum(src(p+vec2(cos(a),sin(a))*r*k*2.2,r));a0=min(a0,t);a1=max(a1,t);s+=t*q;w+=q;}
+s/=w;float g=a1-a0;return mix(s,mix(a0,a1,smoothstep(0.38,0.62,(s-a0)/max(g,1e-4))),smoothstep(0.2,0.5,g));}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;vec2 md=f-uM.xy;float mr=length(md)/(uRes.y*0.3);
+vec2 p=f+md/max(1.0,length(md))*uM.z*uRip*uRes.y*0.018*sin(mr*13.0-uT*4.0)*exp(-mr*1.8);
+p+=(vec2(vn(f/(uPx*22.0)),vn(f/(uPx*22.0)+50.0))-0.5)*uPx*2.5;
+float n=uLevels-1.0;float v=tone(p)*n;
+vec2 gv=vec2(tone(p+vec2(uPx,0.0)),tone(p+vec2(0.0,uPx)))*n-v;float gl=max(length(gv)/uPx,1e-4);
+float vs=v+dot(gv/uPx,vec2(0.8,-0.6))*uShift*uPx;
+float e=clamp(gl*0.7,0.002,0.5);float b=floor(vs+0.5);float fr=vs+0.5-b;float id=b-(1.0-smoothstep(0.0,e,fr));
+float lo=max(0.0,b-1.0),bt=smoothstep(0.0,e,fr);float t=clamp(mix(lo,b,bt),0.0,n)/n;
+float sh=clamp(vs-id,-0.5,0.5);vec3 col=mix(flat_(lo/n),flat_(min(b,n)/n),bt);col=mix(col,flat_(clamp(id+sign(sh),0.0,n)/n),uShade*smoothstep(0.1,0.5,abs(sh))*0.45);
+float wv=vn(vec2(f.x/(uPx*260.0),f.y/(uPx*30.0))+t*3.0)*9.0;float gy=f.y/(uPx*5.0)+wv*2.2;float g=0.6*vn(vec2(f.x/(uPx*95.0),gy))+0.4*vn(vec2(f.x/(uPx*30.0),gy*2.6+7.0));
+col=mix(col,uPaper,uGrain*smoothstep(-0.25,0.35,t)*(0.34*smoothstep(0.55,0.85,g)+0.1*vn(f/(uPx*1.7))));
+float ft=fract(v);float dl=abs(ft-0.5)/gl;float lw=uLine*uPx*(0.55+0.9*vn(f/(uPx*45.0)))*smoothstep(0.004,0.02,gl*uPx);
+float key=(1.0-smoothstep(lw*0.5-0.6,lw*0.5+0.6,dl))*step(0.01,lw)*step(v,n+0.45);
+col=mix(col,uR0*0.75,key*(1.0-uGrain*0.4*smoothstep(0.55,0.9,g)));
+col*=1.0-0.03*vn(f/(uPx*2.4));
+outColor=vec4(col,1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -2044,8 +2069,16 @@ outColor=vec4(max(c,0.0)*glass+vec3(0.012)*(1.0-glass),1.0);}`;
       frag: F_CRT,
       uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uLines: p.lines, uScan: p.scan, uMask: p.mask, uCurve: p.curve, uBloom: p.bloom, uSplit: p.split, uTint: p.tint, uNoise: p.noise, uRoll: p.roll, uShock: c.shockA, uP0: c.pal[0], uP2: c.pal[2], uP3: c.pal[3] }),
     },
+    woodblock: {
+      name: "Woodblock", from: "Ukiyo-e style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "ukiyo", palettes: ["ukiyo", "silk", "pixel", "ledger", "heat"], over: "thermal", light: true,
+      desc: "Any image, video, text or shader as flat print colours with key lines and wood grain.",
+      hint: "Move to ripple the print",
+      params: styleParams([P("levels", "Blocks", 2, 8, 1, 6), P("smooth", "Simplify", 1, 16, 0.1, 4), P("line", "Key line", 0, 5, 0.1, 1.6), P("grain", "Wood grain", 0, 1, 0.01, 0.5), P("shade", "Gradation", 0, 1, 0.01, 0.35), P("shift", "Misregister", 0, 6, 0.1, 1, "px"), P("ripple", "Ripple", 0, 1, 0.01, 0.6)]),
+      frag: F_WOODBLOCK,
+      uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uLevels: Math.round(p.levels), uSmooth: p.smooth, uLine: p.line, uGrain: p.grain, uShade: p.shade, uShift: p.shift, uRip: p.ripple, uN: r.length, uR0: r[0], uR1: r[1], uR2: r[2], uR3: r[3], uR4: r[4] || r[3], uPaper: [0.957, 0.918, 0.824] }; },
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);

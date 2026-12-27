@@ -5,7 +5,7 @@
 Every shader, style and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Styles](#styles) · 7
+- [Styles](#styles) · 8
 - [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
@@ -123,6 +123,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="styles/crt.md"><img src="../assets/style-previews/crt.png" width="280" alt="CRT"></a><br><b><a href="styles/crt.md">CRT</a></b><br><sub><code>crt</code></sub></td>
+<td width="50%" valign="top"><a href="styles/woodblock.md"><img src="../assets/style-previews/woodblock.png" width="280" alt="Woodblock"></a><br><b><a href="styles/woodblock.md">Woodblock</a></b><br><sub><code>woodblock</code></sub></td>
 </tr>
 </table>
 
@@ -135,6 +136,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 | [Fluted Glass](styles/fluted.md) | `fluted` | GLSL · WebGL 2 | Shows an image, a video, text or another shader through ribbed glass that bends and splits its light. |
 | [Blueprint](styles/blueprint.md) | `blueprint` | GLSL · WebGL 2 | Drafts an image, a video, text or another shader in white outlines and hatching on a blue grid. |
 | [CRT](styles/crt.md) | `crt` | GLSL · WebGL 2 | Shows an image, a video, text or another shader on a curved tube with scanlines, a phosphor mask and bloom. |
+| [Woodblock](styles/woodblock.md) | `woodblock` | GLSL · WebGL 2 | Prints an image, a video, text or another shader in flat colours with key lines and wood grain. |
 
 ## Motion effects
 

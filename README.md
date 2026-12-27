@@ -17,7 +17,7 @@
 ## Overview
 
 - **31 shaders.** GLSL fields, text and glyph shaders, particles, Canvas 2D scenes and an optional 3D glass add-on. Each has its own parameters, palettes, cursor interaction, PNG export and video recording.
-- **7 styles.** Dither, ASCII, engraving and 4 other treatments for your own image, video or text, or for any of the shaders.
+- **8 styles.** Dither, ASCII, engraving and 5 other treatments for your own image, video or text, or for any of the shaders.
 - **120 motion effects.** Text entrances, interface micro-motion, scene transitions and light, all on plain DOM elements.
 - **Three ways to use it.** A `<shader-field>` HTML element for websites, a frame-accurate `render(t)` API for video tools, and a ready-made prompt for AI coding agents.
 
@@ -224,7 +224,7 @@ WebGL2 shaders fall back to a blank canvas where WebGL2 is unavailable.
 
 ### Styles
 
-[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md) · [Engraving](docs/styles/engrave.md) · [Halftone](docs/styles/halftone.md) · [Fluted Glass](docs/styles/fluted.md) · [Blueprint](docs/styles/blueprint.md) · [CRT](docs/styles/crt.md)
+[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md) · [Engraving](docs/styles/engrave.md) · [Halftone](docs/styles/halftone.md) · [Fluted Glass](docs/styles/fluted.md) · [Blueprint](docs/styles/blueprint.md) · [CRT](docs/styles/crt.md) · [Woodblock](docs/styles/woodblock.md)
 
 A style restyles a source. Pick the source with one attribute (or the same option in `mount`):
 
@@ -292,6 +292,7 @@ Each palette has four colours. The shaders blend between them.
 | `pop` | blue, red, yellow, black | |
 | `riso` | blue, pink, yellow, green spot inks | |
 | `blueprint` | white, pale blue, blueprint blue, navy | Blueprint |
+| `ukiyo` | indigo, vermilion, cream, grey-teal | Woodblock |
 
 You can add your own at runtime. Use RGB values from 0 to 1:
 
