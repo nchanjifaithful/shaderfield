@@ -5,7 +5,7 @@
 Every shader, style and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Styles](#styles) · 8
+- [Styles](#styles) · 9
 - [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
@@ -125,6 +125,9 @@ A style is applied to something else: an image, a video, text, or any shader abo
 <td width="50%" valign="top"><a href="styles/crt.md"><img src="../assets/style-previews/crt.png" width="280" alt="CRT"></a><br><b><a href="styles/crt.md">CRT</a></b><br><sub><code>crt</code></sub></td>
 <td width="50%" valign="top"><a href="styles/woodblock.md"><img src="../assets/style-previews/woodblock.png" width="280" alt="Woodblock"></a><br><b><a href="styles/woodblock.md">Woodblock</a></b><br><sub><code>woodblock</code></sub></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><a href="styles/glitch.md"><img src="../assets/style-previews/glitch.png" width="280" alt="Glitch"></a><br><b><a href="styles/glitch.md">Glitch</a></b><br><sub><code>glitch</code></sub></td>
+</tr>
 </table>
 
 | Style | ID | Renderer | Description |
@@ -137,6 +140,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 | [Blueprint](styles/blueprint.md) | `blueprint` | GLSL · WebGL 2 | Drafts an image, a video, text or another shader in white outlines and hatching on a blue grid. |
 | [CRT](styles/crt.md) | `crt` | GLSL · WebGL 2 | Shows an image, a video, text or another shader on a curved tube with scanlines, a phosphor mask and bloom. |
 | [Woodblock](styles/woodblock.md) | `woodblock` | GLSL · WebGL 2 | Prints an image, a video, text or another shader in flat colours with key lines and wood grain. |
+| [Glitch](styles/glitch.md) | `glitch` | GLSL · WebGL 2 | Breaks up an image, a video, text or another shader with torn slices, split channels and stray blocks. |
 
 ## Motion effects
 
