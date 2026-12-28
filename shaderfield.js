@@ -28,6 +28,7 @@
     riso: [[0.0, 0.471, 0.749], [1.0, 0.282, 0.69], [1.0, 0.91, 0.0], [0.0, 0.663, 0.361]],
     blueprint: [[1.0, 1.0, 1.0], [0.612, 0.769, 0.894], [0.114, 0.306, 0.537], [0.043, 0.145, 0.271]],
     ukiyo: [[0.122, 0.251, 0.408], [0.784, 0.294, 0.192], [0.925, 0.859, 0.729], [0.478, 0.62, 0.624]],
+    acid: [[0.988, 0.933, 0.039], [0.0, 0.941, 1.0], [1.0, 0.0, 0.235], [0.039, 0.039, 0.071]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -2012,6 +2013,25 @@ col=mix(col,uR0*0.75,key*(1.0-uGrain*0.4*smoothstep(0.55,0.9,g)));
 col*=1.0-0.03*vn(f/(uPx*2.4));
 outColor=vec4(col,1.0);}`;
 
+  // Glitch: torn slices, split channels and stray blocks; the cursor tears its own row and a click breaks the signal
+  const F_GLITCH = STYLE_HEAD + `
+uniform float uAmount; uniform float uSplit; uniform float uCell; uniform float uBlocks; uniform float uStep; uniform float uScan; uniform float uTint; uniform float uTear; uniform float uShock; uniform vec3 uP0; uniform vec3 uP1; uniform vec3 uP2; uniform vec3 uP3;
+float slice(float y,float s,float seed){float r=floor(y/s);float h=h21(vec2(r,uStep+seed));float on=step(1.0-uAmount*0.5-uShock*0.5,h);return on*(h21(vec2(r+31.0,uStep*1.7+seed))-0.5);}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float H=uRes.y;float s=uCell*uPx;
+float near=uM.z*uTear*exp(-pow((f.y-uM.y)/(H*0.09),2.0));
+float sh=slice(f.y,s*3.1,1.0)*0.16+slice(f.y,s,5.0)*0.08+slice(f.y,s*9.0,9.0)*0.07*uAmount;
+sh+=near*(h21(vec2(floor(f.y/(s*0.5)),uStep+3.0))-0.5)*0.2;sh*=1.0+uShock*1.5;
+vec2 bk=floor(vec2(f.x/(s*5.0),f.y/(s*1.6)));float bh=h21(bk+uStep*3.3);float on=step(1.0-uBlocks*0.06*(1.0+uShock*5.0),bh);
+vec2 p=f;p.x+=sh*uRes.x;p+=on*(vec2(h21(bk+4.0+uStep),h21(bk+8.0+uStep))-0.5)*vec2(uRes.x*0.3,H*0.2);
+p.x=mod(p.x,uRes.x);
+float k=uSplit*uPx*(1.0+abs(sh)*16.0+near*2.0+uShock*5.0);vec2 e=vec2(k,0.0);
+vec3 a=src(p-e,1.0),b=src(p,1.0),c=src(p+e,1.0);vec3 col=vec3(a.r,b.g,c.b);
+float l=lum(b);vec3 duo=uP3+uP2*lum(a)*vec3(1.0)*0.85+uP1*lum(c)*0.85;duo=mix(duo,vec3(1.0),smoothstep(0.7,1.0,l)*0.7);duo=mix(duo,uP0,smoothstep(0.25,0.9,l)*0.45);col=mix(col,duo,uTint);
+float bc=h21(bk+17.0+uStep);float solid=on*step(0.72,h21(bk+23.0+uStep));vec3 pc=bc<0.4?uP0:bc<0.7?uP1:uP2;col=mix(col,pc*(0.35+0.65*step(0.5,fract(f.y/(uPx*3.0)))),solid*0.9);
+float tr=smoothstep(0.02,0.05,abs(sh));col+=tr*uP1*0.05;
+col*=1.0-uScan*0.35*step(0.5,fract(f.y/(uPx*3.0)));
+outColor=vec4(clamp(col,0.0,1.0),1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -2077,8 +2097,16 @@ outColor=vec4(col,1.0);}`;
       frag: F_WOODBLOCK,
       uniforms: (c, p, e) => { const r = darkRamp(c.pal); return { ...styleBase(c, p, e), uLevels: Math.round(p.levels), uSmooth: p.smooth, uLine: p.line, uGrain: p.grain, uShade: p.shade, uShift: p.shift, uRip: p.ripple, uN: r.length, uR0: r[0], uR1: r[1], uR2: r[2], uR3: r[3], uR4: r[4] || r[3], uPaper: [0.957, 0.918, 0.824] }; },
     },
+    glitch: {
+      name: "Glitch", from: "Cyberpunk style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "acid", over: "horizon",
+      desc: "Any image, video, text or shader with torn slices, split channels and stray blocks of neon.",
+      hint: "Move to tear a row · Click to break the signal",
+      params: styleParams([P("amount", "Tearing", 0, 1, 0.01, 0.35), P("split", "Channel split", 0, 24, 0.1, 4, "px"), P("cell", "Slice height", 2, 40, 1, 10, "px"), P("blocks", "Stray blocks", 0, 1, 0.01, 0.4), P("rate", "Rate", 0, 15, 1, 7, "/s"), P("scan", "Scanlines", 0, 1, 0.01, 0.3), P("tint", "Neon", 0, 1, 0.01, 0.4), P("tear", "Cursor tear", 0, 1, 0.01, 0.7)]),
+      frag: F_GLITCH,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uAmount: p.amount, uSplit: p.split, uCell: p.cell, uBlocks: p.blocks, uStep: Math.floor(c.t * p.rate + 1e-6) % 997, uScan: p.scan, uTint: p.tint, uTear: p.tear, uShock: c.shockA, uP0: c.pal[0], uP1: c.pal[1], uP2: c.pal[2], uP3: c.pal[3] }),
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
