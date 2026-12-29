@@ -30,6 +30,7 @@
     ukiyo: [[0.122, 0.251, 0.408], [0.784, 0.294, 0.192], [0.925, 0.859, 0.729], [0.478, 0.62, 0.624]],
     acid: [[0.988, 0.933, 0.039], [0.0, 0.941, 1.0], [1.0, 0.0, 0.235], [0.039, 0.039, 0.071]],
     jewel: [[0.757, 0.071, 0.122], [0.114, 0.31, 0.843], [0.961, 0.639, 0.0], [0.043, 0.541, 0.294]],
+    sumi: [[0.11, 0.11, 0.11], [0.353, 0.353, 0.353], [0.659, 0.635, 0.604], [0.702, 0.227, 0.227]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -2077,6 +2078,26 @@ float e=0.8/uCell;float lw=uLead*uPx*0.5/uCell;float lead=(1.0-smoothstep(lw-e,l
 vec3 pb=vec3(0.075,0.078,0.09)*(0.7+1.5*sqrt(1.0-rd*rd*0.98)*(0.6+0.5*s*uSun))+0.03*vn(f/(uPx*2.0));
 c=mix(c,pb,lead);outColor=vec4(clamp(c,0.0,1.0),1.0);}`;
 
+  // Ink Wash: layered ink that pools at its edges on wet paper; the cursor wets the page
+  const F_SUMI = STYLE_HEAD + `
+uniform float uBleed; uniform float uLayers; uniform float uPool; uniform float uDry; uniform float uTex; uniform float uSeal; uniform float uWet; uniform vec3 uP0; uniform vec3 uP1; uniform vec3 uP2; uniform vec3 uP3; uniform vec3 uPaper;
+float fb(vec2 p){return vn(p)*0.5+vn(p*2.03+11.0)*0.27+vn(p*4.1+23.0)*0.15+vn(p*8.3+37.0)*0.08;}
+vec3 wash(vec2 p,float r){vec3 s=src(p,r)*1.5;float w=1.5;for(int i=0;i<10;i++){float a=float(i)*2.399963;float k=sqrt((float(i)+0.5)/10.0);s+=src(p+vec2(cos(a),sin(a))*r*k*2.0,r);w+=1.0;}return s/w;}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;float S=uRes.y;float near=uM.z*uWet*exp(-pow(length(f-uM.xy)/(S*0.2),2.0));
+float bl=uBleed*(1.0+near*2.5);vec2 q=f/S;float dr=uT*0.025;
+vec2 wp=vec2(fb(q*7.0+dr),fb(q*7.0+vec2(31.0,-dr)))-0.47;vec2 w2=vec2(fb(q*34.0),fb(q*34.0+60.0))-0.47;
+vec2 p=f+(wp*0.075+w2*0.018)*S*bl;vec3 c=wash(p,max(1.0,S*0.006*(0.4+bl)));
+float d=1.0-lum(c);d=smoothstep(0.06,0.97,d);float gran=fb(q*70.0);d+=(gran-0.5)*0.1*bl;
+float n=uLayers;float v=d*n;float b=floor(v),fr=v-b;float soft=0.16+0.3*near;float st=b+smoothstep(0.0,soft,fr);
+float pool=exp(-fr/0.09)*step(0.5,b)*uPool;float ink=(st-0.5)/n;ink=mix(ink,d,0.3);ink=clamp(ink+pool*0.16,0.0,1.0);ink*=smoothstep(0.03,0.16,d);
+float st2=vn(vec2(q.x*9.0+q.y*3.0,q.y*190.0-q.x*30.0));float dry=smoothstep(0.42,0.72,st2)*smoothstep(0.2,0.55,d)*(1.0-smoothstep(0.75,1.0,d));ink*=1.0-uDry*0.75*dry;
+ink*=0.86+0.28*gran;
+float fib=vn(vec2(f.x/(uPx*9.0),f.y/(uPx*1.4)))*0.5+vn(vec2(f.x/(uPx*1.5),f.y/(uPx*11.0)))*0.5;vec3 paper=uPaper*(1.0-uTex*(0.07*fib+0.05*fb(q*5.0)));
+vec3 tone=mix(uP2,uP1,smoothstep(0.15,0.5,ink));tone=mix(tone,uP0,smoothstep(0.45,0.85,ink));
+vec3 o=mix(paper,paper*tone,clamp(ink*2.2,0.0,1.0));o=mix(o,uP0,smoothstep(0.7,1.05,ink)*0.6);
+float red=smoothstep(0.16,0.42,c.r-max(c.g,c.b*1.05));o=mix(o,paper*mix(vec3(1.0),uP3,0.55+0.45*clamp(ink*1.6,0.0,1.0)),red*uSeal);
+outColor=vec4(o,1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -2166,8 +2187,16 @@ c=mix(c,pb,lead);outColor=vec4(clamp(c,0.0,1.0),1.0);}`;
       frag: F_STAINED,
       uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(4, p.cell * c.pr), uJitter: p.jitter, uLead: p.lead, uTint: p.tint, uTex: p.texture, uSun: p.sun, uP0: c.pal[0], uP1: c.pal[1], uP2: c.pal[2], uP3: c.pal[3] }),
     },
+    sumi: {
+      name: "Ink Wash", from: "Sumi-e style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "sumi", palettes: ["sumi", "ukiyo", "dusk", "silk", "mono"], over: "swirl", overFlip: true, light: true,
+      desc: "Any image, video, text or shader in layered ink that pools and bleeds on paper.",
+      hint: "Move to wet the paper",
+      params: styleParams([P("bleed", "Bleed", 0, 2, 0.01, 0.5), P("layers", "Washes", 2, 8, 1, 4), P("pool", "Edge pooling", 0, 1, 0.01, 0.6), P("dry", "Dry brush", 0, 1, 0.01, 0.35), P("texture", "Paper texture", 0, 1, 0.01, 0.6), P("seal", "Keep reds", 0, 1, 0.01, 0.8), P("wet", "Wet spot", 0, 1, 0.01, 0.7)]),
+      frag: F_SUMI,
+      uniforms: (c, p, e) => { const g = c.palName === "sumi" ? c.pal : [...darkRamp(c.pal).slice(0, 3), c.pal[1]]; return { ...styleBase(c, p, e), uBleed: p.bleed, uLayers: Math.round(p.layers), uPool: p.pool, uDry: p.dry, uTex: p.texture, uSeal: p.seal, uWet: p.wet, uP0: g[0], uP1: g[1], uP2: g[2], uP3: g[3], uPaper: [0.965, 0.95, 0.915] }; },
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso", "stained"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso", "stained", "sumi"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);

@@ -5,7 +5,7 @@
 Every shader, style and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Styles](#styles) · 11
+- [Styles](#styles) · 12
 - [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
@@ -131,6 +131,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="styles/stained.md"><img src="../assets/style-previews/stained.png" width="280" alt="Stained Glass"></a><br><b><a href="styles/stained.md">Stained Glass</a></b><br><sub><code>stained</code></sub></td>
+<td width="50%" valign="top"><a href="styles/sumi.md"><img src="../assets/style-previews/sumi.png" width="280" alt="Ink Wash"></a><br><b><a href="styles/sumi.md">Ink Wash</a></b><br><sub><code>sumi</code></sub></td>
 </tr>
 </table>
 
@@ -147,6 +148,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 | [Glitch](styles/glitch.md) | `glitch` | GLSL · WebGL 2 | Breaks up an image, a video, text or another shader with torn slices, split channels and stray blocks. |
 | [Risograph](styles/riso.md) | `riso` | GLSL · WebGL 2 | Prints an image, a video, text or another shader in spot inks, with grain and plates slightly out of register. |
 | [Stained Glass](styles/stained.md) | `stained` | GLSL · WebGL 2 | Sets an image, a video, text or another shader in leaded panes of coloured glass. |
+| [Ink Wash](styles/sumi.md) | `sumi` | GLSL · WebGL 2 | Paints an image, a video, text or another shader in layered ink that pools and bleeds on paper. |
 
 ## Motion effects
 
