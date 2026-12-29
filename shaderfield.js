@@ -29,6 +29,7 @@
     blueprint: [[1.0, 1.0, 1.0], [0.612, 0.769, 0.894], [0.114, 0.306, 0.537], [0.043, 0.145, 0.271]],
     ukiyo: [[0.122, 0.251, 0.408], [0.784, 0.294, 0.192], [0.925, 0.859, 0.729], [0.478, 0.62, 0.624]],
     acid: [[0.988, 0.933, 0.039], [0.0, 0.941, 1.0], [1.0, 0.0, 0.235], [0.039, 0.039, 0.071]],
+    jewel: [[0.757, 0.071, 0.122], [0.114, 0.31, 0.843], [0.961, 0.639, 0.0], [0.043, 0.541, 0.294]],
   };
   const MESH_FILTER = { ember: "none", ion: "hue-rotate(185deg) saturate(1.1)", aurora: "hue-rotate(115deg) saturate(1.1)", mono: "grayscale(1) brightness(1.15)" };
 
@@ -2057,6 +2058,25 @@ vec3 col=uPaper*(1.0-0.035*vn(f/(uPx*2.2))-0.02*vn(f/(uPx*26.0)));
 col*=mix(vec3(1.0),uI2,plate(f,2));col*=mix(vec3(1.0),uI1,plate(f,1));col*=mix(vec3(1.0),uI0,plate(f,0));col*=mix(vec3(1.0),uI3,plate(f,3));
 outColor=vec4(col,1.0);}`;
 
+  // Stained Glass: leaded panes that take their colour from the source; the cursor is the light behind them
+  const F_STAINED = STYLE_HEAD + `
+uniform float uCell; uniform float uJitter; uniform float uLead; uniform float uTint; uniform float uTex; uniform float uSun; uniform vec3 uP0; uniform vec3 uP1; uniform vec3 uP2; uniform vec3 uP3;
+vec2 site(vec2 i){return 0.5+(vec2(h21(i),h21(i+57.0))-0.5)*uJitter;}
+vec3 snap(vec3 c){vec3 n=normalize(c-min(c.r,min(c.g,c.b))*0.85+0.001);vec4 d=vec4(dot(n,normalize(uP0)),dot(n,normalize(uP1)),dot(n,normalize(uP2)),dot(n,normalize(uP3)));float m=max(max(d.x,d.y),max(d.z,d.w));vec3 p=m==d.x?uP0:m==d.y?uP1:m==d.z?uP2:uP3;float l=lum(c),hi=max(c.r,max(c.g,c.b));float sat=(hi-min(c.r,min(c.g,c.b)))/max(hi,0.05);
+p=mix(mix(uP1,uP2,smoothstep(0.25,0.7,l)),p,smoothstep(0.15,0.4,sat));return p*(0.2+0.95*l)+smoothstep(0.7,1.0,l)*vec3(0.4,0.37,0.3);}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;vec2 x=f/uCell,n=floor(x),u=x-n;vec2 mg=vec2(0.0),mr=vec2(0.0);float md=9.0;
+for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),r=g+site(n+g)-u;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}
+float bd=9.0;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),r=g+site(n+g)-u;if(dot(mr-r,mr-r)>1e-5)bd=min(bd,dot(0.5*(mr+r),normalize(r-mr)));}
+vec2 id=n+mg,ctr=(x+mr)*uCell;float h=h21(id+5.0);vec3 c=(src(ctr,uCell*0.6)*2.0+src(ctr+vec2(uCell*0.2,0.0),uCell*0.3)+src(ctr-vec2(uCell*0.2,0.0),uCell*0.3))*0.25;
+float l=lum(c);c=mix(vec3(l),c,1.45);c=mix(c,snap(max(c,0.0)),uTint);c=max(c,0.0)*(0.82+0.36*h);
+float w=vn(f/(uCell*0.16)+h*40.0)*0.6+vn(f/(uCell*0.05)+h*90.0)*0.4;c*=1.0+uTex*(w-0.5)*0.75;
+float sd=smoothstep(0.985,1.0,h21(floor(f/(uPx*3.0))+h*9.0));c+=uTex*sd*0.12*c;
+float inner=smoothstep(0.0,0.28,bd);c*=0.62+0.48*inner;
+vec2 sun=mix(uRes*vec2(0.5+0.35*sin(uT*0.23),0.35),uM.xy,uM.z);float s=exp(-pow(length(ctr-sun)/(uRes.y*0.42),2.0));c*=1.0+uSun*(s*0.85-0.2);
+float e=0.8/uCell;float lw=uLead*uPx*0.5/uCell;float lead=(1.0-smoothstep(lw-e,lw+e,bd))*step(0.001,uLead);float rd=clamp(bd/max(lw,1e-4),0.0,1.0);
+vec3 pb=vec3(0.075,0.078,0.09)*(0.7+1.5*sqrt(1.0-rd*rd*0.98)*(0.6+0.5*s*uSun))+0.03*vn(f/(uPx*2.0));
+c=mix(c,pb,lead);outColor=vec4(clamp(c,0.0,1.0),1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -2138,8 +2158,16 @@ outColor=vec4(col,1.0);}`;
       frag: F_RISO,
       uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uPlates: Math.round(p.plates), uShift: p.shift, uGrain: p.grain, uDots: p.dots >= 0.5 ? 1 : 0, uCell: Math.max(2, p.cell * c.pr), uInk: p.wear, uPrint: p.print, uStep: Math.floor(c.t * p.boil + 1e-6) % 997, uI0: c.pal[0], uI1: c.pal[1], uI2: c.pal[2], uI3: c.pal[3], uPaper: [0.968, 0.953, 0.91] }),
     },
+    stained: {
+      name: "Stained Glass", from: "Cathedral style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "jewel", over: "thermal",
+      desc: "Any image, video, text or shader set in leaded panes of coloured glass.",
+      hint: "Move the light behind the glass",
+      params: styleParams([P("cell", "Pane size", 10, 160, 1, 28, "px"), P("jitter", "Irregular", 0, 1, 0.01, 0.85), P("lead", "Lead", 0, 14, 0.1, 3, "px"), P("tint", "Palette glass", 0, 1, 0.01, 0.5), P("texture", "Glass texture", 0, 1, 0.01, 0.6), P("sun", "Light", 0, 1.5, 0.01, 0.7)], { contrast: 1.5 }),
+      frag: F_STAINED,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uCell: Math.max(4, p.cell * c.pr), uJitter: p.jitter, uLead: p.lead, uTint: p.tint, uTex: p.texture, uSun: p.sun, uP0: c.pal[0], uP1: c.pal[1], uP2: c.pal[2], uP3: c.pal[3] }),
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso", "stained"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
