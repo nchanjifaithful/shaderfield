@@ -5,7 +5,7 @@
 Every shader, style and motion effect in Shaderfield has its own page with a description, usage, parameters or options, and a link to its live demo.
 
 - [Shaders](#shaders) · 31
-- [Styles](#styles) · 9
+- [Styles](#styles) · 10
 - [Motion effects](#motion-effects) · 120
   - [Text](#text) · 32
   - [Interface](#interface) · 60
@@ -127,6 +127,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="styles/glitch.md"><img src="../assets/style-previews/glitch.png" width="280" alt="Glitch"></a><br><b><a href="styles/glitch.md">Glitch</a></b><br><sub><code>glitch</code></sub></td>
+<td width="50%" valign="top"><a href="styles/riso.md"><img src="../assets/style-previews/riso.png" width="280" alt="Risograph"></a><br><b><a href="styles/riso.md">Risograph</a></b><br><sub><code>riso</code></sub></td>
 </tr>
 </table>
 
@@ -141,6 +142,7 @@ A style is applied to something else: an image, a video, text, or any shader abo
 | [CRT](styles/crt.md) | `crt` | GLSL · WebGL 2 | Shows an image, a video, text or another shader on a curved tube with scanlines, a phosphor mask and bloom. |
 | [Woodblock](styles/woodblock.md) | `woodblock` | GLSL · WebGL 2 | Prints an image, a video, text or another shader in flat colours with key lines and wood grain. |
 | [Glitch](styles/glitch.md) | `glitch` | GLSL · WebGL 2 | Breaks up an image, a video, text or another shader with torn slices, split channels and stray blocks. |
+| [Risograph](styles/riso.md) | `riso` | GLSL · WebGL 2 | Prints an image, a video, text or another shader in spot inks, with grain and plates slightly out of register. |
 
 ## Motion effects
 

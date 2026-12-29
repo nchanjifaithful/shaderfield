@@ -2032,6 +2032,31 @@ float tr=smoothstep(0.02,0.05,abs(sh));col+=tr*uP1*0.05;
 col*=1.0-uScan*0.35*step(0.5,fract(f.y/(uPx*3.0)));
 outColor=vec4(clamp(col,0.0,1.0),1.0);}`;
 
+  // Riso: up to four spot inks, each with its own grain and a plate that is never quite in register
+  const F_RISO = STYLE_HEAD + `
+uniform float uPlates; uniform float uShift; uniform float uGrain; uniform float uDots; uniform float uCell; uniform float uInk; uniform float uPrint; uniform float uStep; uniform vec3 uI0; uniform vec3 uI1; uniform vec3 uI2; uniform vec3 uI3; uniform vec3 uPaper;
+float dens(vec3 c,int i){float l=lum(c);float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));float s=smoothstep(0.08,0.5,mx-mn);
+if(i==0)return mix(smoothstep(0.62,0.08,l),max(1.0-c.r,smoothstep(0.4,0.05,l)),s);
+if(i==1)return mix(smoothstep(0.88,0.35,l)*0.85,1.0-c.g,s);
+if(i==2)return mix(smoothstep(1.0,0.6,l)*0.6,1.0-c.b,s);
+return smoothstep(0.36,0.04,l);}
+float plate(vec2 f,int i){float fi=float(i);if(fi+0.5>uPlates)return 0.0;float a=fi*2.4+0.6;vec2 j=vec2(h21(vec2(uStep,fi+3.0)),h21(vec2(uStep+9.0,fi)))-0.5;
+vec2 o=vec2(cos(a),sin(a))*uShift*(1.0+uM.z*3.0*length(uM.xy/uRes-0.5))+j*uShift*0.7;
+vec2 m=(uM.xy/uRes-0.5)*uM.z*uShift*(fi-1.0)*5.0;vec2 p=f+(o+m)*uPx;
+float g=max(1.0,1.15*uPx);vec2 gp=floor(p/g);float n=h21(gp+fi*37.0+uStep*13.0);
+float v=clamp(dens(src(p,mix(g*1.5,uCell,uDots)),i),0.0,1.0);
+float r=radians(15.0+fi*30.0);vec2 q=mat2(cos(r),-sin(r),sin(r),cos(r))*p/uCell*6.2831853;float s=0.5+0.25*(cos(q.x)+cos(q.y));
+float grainy=smoothstep(-0.16,0.16,v-mix(0.5,mix(0.06,0.94,n),uGrain));float cont=mix(v,grainy,uGrain);
+float e=min(0.4,1.7/uCell);float dotty=smoothstep(-e,e,s+(n-0.5)*uGrain*0.35-mix(1.0+e,-e,v));
+float k=mix(cont,dotty,uDots);
+float wear=vn(p/(uPx*70.0)+fi*11.0)*0.6+vn(p/(uPx*9.0)+fi*5.0)*0.4;k*=1.0-uInk*(0.45*wear+0.8*step(0.985,h21(gp*1.7+fi*7.0)));
+float pr=clamp(uPrint*uPlates-fi,0.0,1.0);float ed=f.y/uRes.y+(vn(vec2(f.x/(uPx*14.0),fi))-0.5)*0.03;
+return k*smoothstep(0.0,0.012,pr*1.06-ed-0.015);}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;
+vec3 col=uPaper*(1.0-0.035*vn(f/(uPx*2.2))-0.02*vn(f/(uPx*26.0)));
+col*=mix(vec3(1.0),uI2,plate(f,2));col*=mix(vec3(1.0),uI1,plate(f,1));col*=mix(vec3(1.0),uI0,plate(f,0));col*=mix(vec3(1.0),uI3,plate(f,3));
+outColor=vec4(col,1.0);}`;
+
   Object.assign(EFFECTS, {
     dither: {
       name: "Dither", from: "Pixel style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "pixel", over: "halo",
@@ -2105,8 +2130,16 @@ outColor=vec4(clamp(col,0.0,1.0),1.0);}`;
       frag: F_GLITCH,
       uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uAmount: p.amount, uSplit: p.split, uCell: p.cell, uBlocks: p.blocks, uStep: Math.floor(c.t * p.rate + 1e-6) % 997, uScan: p.scan, uTint: p.tint, uTear: p.tear, uShock: c.shockA, uP0: c.pal[0], uP1: c.pal[1], uP2: c.pal[2], uP3: c.pal[3] }),
     },
+    riso: {
+      name: "Risograph", from: "Risograph style", cat: "Style", kind: "GLSL", gl2: true, res: 1, palette: "riso", palettes: ["riso", "pop", "ember", "idea", "silk"], over: "thermal", overFlip: true, light: true,
+      desc: "Any image, video, text or shader in spot inks, with grain and plates slightly out of register.",
+      hint: "Move to pull the plates apart",
+      params: styleParams([P("plates", "Inks", 1, 4, 1, 3), P("shift", "Misregister", 0, 12, 0.1, 2.2, "px"), P("grain", "Grain", 0, 1, 0.01, 0.85), P("dots", "Dot screen", 0, 1, 1, 0), P("cell", "Dot size", 3, 24, 0.5, 6), P("wear", "Ink wear", 0, 1, 0.01, 0.35), P("print", "Printed", 0, 1, 0.01, 1), P("boil", "Re-ink", 0, 12, 1, 4, "/s")]),
+      frag: F_RISO,
+      uniforms: (c, p, e) => ({ ...styleBase(c, p, e), uPlates: Math.round(p.plates), uShift: p.shift, uGrain: p.grain, uDots: p.dots >= 0.5 ? 1 : 0, uCell: Math.max(2, p.cell * c.pr), uInk: p.wear, uPrint: p.print, uStep: Math.floor(c.t * p.boil + 1e-6) % 997, uI0: c.pal[0], uI1: c.pal[1], uI2: c.pal[2], uI3: c.pal[3], uPaper: [0.968, 0.953, 0.91] }),
+    },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch"];
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso"];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
