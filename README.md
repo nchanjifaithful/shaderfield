@@ -17,7 +17,7 @@
 ## Overview
 
 - **31 shaders.** GLSL fields, text and glyph shaders, particles, Canvas 2D scenes and an optional 3D glass add-on. Each has its own parameters, palettes, cursor interaction, PNG export and video recording.
-- **9 styles.** Dither, ASCII, engraving and 6 other treatments for your own image, video or text, or for any of the shaders.
+- **12 styles.** Dither, ASCII, engraving and 9 other treatments for your own image, video or text, or for any of the shaders.
 - **120 motion effects.** Text entrances, interface micro-motion, scene transitions and light, all on plain DOM elements.
 - **Three ways to use it.** A `<shader-field>` HTML element for websites, a frame-accurate `render(t)` API for video tools, and a ready-made prompt for AI coding agents.
 
@@ -224,12 +224,12 @@ WebGL2 shaders fall back to a blank canvas where WebGL2 is unavailable.
 
 ### Styles
 
-[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md) · [Engraving](docs/styles/engrave.md) · [Halftone](docs/styles/halftone.md) · [Fluted Glass](docs/styles/fluted.md) · [Blueprint](docs/styles/blueprint.md) · [CRT](docs/styles/crt.md) · [Woodblock](docs/styles/woodblock.md) · [Glitch](docs/styles/glitch.md)
+[Dither](docs/styles/dither.md) · [ASCII](docs/styles/ascii.md) · [Engraving](docs/styles/engrave.md) · [Halftone](docs/styles/halftone.md) · [Fluted Glass](docs/styles/fluted.md) · [Blueprint](docs/styles/blueprint.md) · [CRT](docs/styles/crt.md) · [Woodblock](docs/styles/woodblock.md) · [Glitch](docs/styles/glitch.md) · [Risograph](docs/styles/riso.md) · [Stained Glass](docs/styles/stained.md) · [Ink Wash](docs/styles/sumi.md)
 
 A style restyles a source. Pick the source with one attribute (or the same option in `mount`):
 
 ```html
-<shader-field effect="dither" src="portrait.jpg"></shader-field>
+<shader-field effect="riso" src="portrait.jpg"></shader-field>
 <shader-field effect="halftone" src="clip.mp4"></shader-field>
 <shader-field effect="crt" over="horizon" tint="0"></shader-field>
 <shader-field effect="dither" text="Game|over"></shader-field>
@@ -290,10 +290,12 @@ Each palette has four colours. The shaders blend between them.
 | `pixel` | sky, red, yellow, navy | Dither |
 | `cmyk` | cyan, magenta, yellow, black | Halftone |
 | `pop` | blue, red, yellow, black | |
-| `riso` | blue, pink, yellow, green spot inks | |
+| `riso` | blue, pink, yellow, green spot inks | Risograph |
 | `blueprint` | white, pale blue, blueprint blue, navy | Blueprint |
 | `ukiyo` | indigo, vermilion, cream, grey-teal | Woodblock |
 | `acid` | acid yellow, cyan, hot red, night | Glitch |
+| `jewel` | ruby, sapphire, amber, emerald | Stained Glass |
+| `sumi` | ink black, two greys, seal red | Ink Wash |
 
 You can add your own at runtime. Use RGB values from 0 to 1:
 
