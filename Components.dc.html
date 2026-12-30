@@ -75,7 +75,7 @@ input::placeholder{color:#6f717b;}
 </style>
 <script src="./shaderfield.js?v=3.2.11"></script>
 <script src="./shaderfield-glass.js?v=3.1.0"></script>
-<script src="./shaderfield-demos.js?v=3.1.0"></script>
+<script src="./shaderfield-demos.js?v=3.2.11"></script>
 </helmet>
 <div style="font-family:'Geist',Helvetica,Arial,sans-serif;background:#09090b;color:#f2f2f4;min-height:100vh;overflow-x:clip;">
 
@@ -515,11 +515,15 @@ class Component extends DCLogic {
   demoTileRef(d) {
     return this.demoTileRefs[d.id] || (this.demoTileRefs[d.id] = (el) => {
       if (!el || this.demoTileInst[d.id]) return;
-      const css0 = el.style.cssText;
-      const inst = this.demoTileInst[d.id] = d.build(el, false); inst.el = el; inst.css0 = css0;
-      inst.play();
-      const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); inst.play(); } }, { threshold: 0.5 });
-      io.observe(el); inst.io = io;
+      // Build a preview only when it comes near the screen, then replay it once it is half in view
+      const near = new IntersectionObserver(es => {
+        if (!es.some(e => e.isIntersecting)) return; near.disconnect();
+        const css0 = el.style.cssText, inst = this.demoTileInst[d.id] = d.build(el, false); inst.el = el; inst.css0 = css0;
+        inst.play();
+        const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); inst.play(); } }, { threshold: 0.5 });
+        io.observe(el); inst.io = io;
+      }, { rootMargin: "300px" });
+      near.observe(el);
     });
   }
   hoverTile(id) { const i = this.demoTileInst[id]; if (!i || i.busy) return; i.busy = true; Promise.resolve(i.play()).then(() => { i.busy = false; }); }
