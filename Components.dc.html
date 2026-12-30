@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Components: 31 shaders, 12 styles and 120 motion effects | Shaderfield</title>
-<meta name="description" content="Browse, tune and copy 31 live shaders, 12 styles and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<title>Components: 31 shaders, 12 styles and 159 motion effects | Shaderfield</title>
+<meta name="description" content="Browse, tune and copy 31 live shaders, 12 styles and 159 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <link rel="canonical" href="https://shaderfield.pages.dev/components.html">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#09090b">
@@ -15,16 +15,16 @@
 <link rel="manifest" href="./site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shaderfield">
-<meta property="og:title" content="Components: 31 shaders, 12 styles and 120 motion effects | Shaderfield">
-<meta property="og:description" content="Browse, tune and copy 31 live shaders, 12 styles and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<meta property="og:title" content="Components: 31 shaders, 12 styles and 159 motion effects | Shaderfield">
+<meta property="og:description" content="Browse, tune and copy 31 live shaders, 12 styles and 159 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <meta property="og:url" content="https://shaderfield.pages.dev/components.html">
 <meta property="og:image" content="https://shaderfield.pages.dev/assets/social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Shaderfield: live shaders and motion effects for websites and video">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Components: 31 shaders, 12 styles and 120 motion effects | Shaderfield">
-<meta name="twitter:description" content="Browse, tune and copy 31 live shaders, 12 styles and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<meta name="twitter:title" content="Components: 31 shaders, 12 styles and 159 motion effects | Shaderfield">
+<meta name="twitter:description" content="Browse, tune and copy 31 live shaders, 12 styles and 159 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <meta name="twitter:image" content="https://shaderfield.pages.dev/assets/social-preview.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Shaderfield components","url":"https://shaderfield.pages.dev/components.html","isPartOf":{"@type":"WebSite","name":"Shaderfield","url":"https://shaderfield.pages.dev/"}}</script>
 <script src="./support.js"></script>
@@ -33,7 +33,7 @@
 <noscript>
   <main style="max-width:720px;margin:0 auto;padding:48px 24px;font-family:Helvetica,Arial,sans-serif;color:#f2f2f4;background:#09090b">
     <h1>Shaderfield components</h1>
-    <p>Browse, tune and copy 31 live shaders, 12 styles and 120 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.</p>
+    <p>Browse, tune and copy 31 live shaders, 12 styles and 159 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.</p>
     <ul>
       <li><a href="./index.html">Home</a></li>
       <li><a href="./components.html">Components: shaders, text, interface, transitions and light</a></li>
@@ -126,14 +126,62 @@ input::placeholder{color:#6f717b;}
         </sc-for>
       </div>
       <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_typefx }}" aria-expanded="{{ open_typefx }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_typefx }});transition:transform .18s;">▸</span><span>Type effects</span></span><span>{{ typefxCount }}</span></button>
+        <sc-for list="{{ typefxNav }}" as="n" hint-placeholder-count="9">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
         <button onClick="{{ toggle_ui }}" aria-expanded="{{ open_ui }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_ui }});transition:transform .18s;">▸</span><span>Interface</span></span><span>{{ uiCount }}</span></button>
         <sc-for list="{{ uiNav }}" as="n" hint-placeholder-count="10">
           <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
         </sc-for>
       </div>
       <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_menus }}" aria-expanded="{{ open_menus }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_menus }});transition:transform .18s;">▸</span><span>Menus</span></span><span>{{ menusCount }}</span></button>
+        <sc-for list="{{ menusNav }}" as="n" hint-placeholder-count="10">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_controls }}" aria-expanded="{{ open_controls }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_controls }});transition:transform .18s;">▸</span><span>Controls</span></span><span>{{ controlsCount }}</span></button>
+        <sc-for list="{{ controlsNav }}" as="n" hint-placeholder-count="10">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_cards }}" aria-expanded="{{ open_cards }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_cards }});transition:transform .18s;">▸</span><span>Cards</span></span><span>{{ cardsCount }}</span></button>
+        <sc-for list="{{ cardsNav }}" as="n" hint-placeholder-count="10">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_status }}" aria-expanded="{{ open_status }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_status }});transition:transform .18s;">▸</span><span>Status</span></span><span>{{ statusCount }}</span></button>
+        <sc-for list="{{ statusNav }}" as="n" hint-placeholder-count="10">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_pointer }}" aria-expanded="{{ open_pointer }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_pointer }});transition:transform .18s;">▸</span><span>Pointer</span></span><span>{{ pointerCount }}</span></button>
+        <sc-for list="{{ pointerNav }}" as="n" hint-placeholder-count="10">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_sims }}" aria-expanded="{{ open_sims }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_sims }});transition:transform .18s;">▸</span><span>Simulations</span></span><span>{{ simsCount }}</span></button>
+        <sc-for list="{{ simsNav }}" as="n" hint-placeholder-count="10">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
         <button onClick="{{ toggle_trans }}" aria-expanded="{{ open_trans }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_trans }});transition:transform .18s;">▸</span><span>Transitions</span></span><span>{{ transCount }}</span></button>
         <sc-for list="{{ transNav }}" as="n" hint-placeholder-count="8">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_swaps }}" aria-expanded="{{ open_swaps }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_swaps }});transition:transform .18s;">▸</span><span>Picture swaps</span></span><span>{{ swapsCount }}</span></button>
+        <sc-for list="{{ swapsNav }}" as="n" hint-placeholder-count="8">
           <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
         </sc-for>
       </div>
@@ -499,7 +547,7 @@ const MOTION = [
   { id: "spring", name: "Spring Cursor", cat: "Interface", desc: "A cursor label on a damped spring that leans with its speed." },
 ];
 const HERO_MS = 8000;
-const CATS = ["Text", "Interface", "Transitions", "Light"];
+const CATS = ["Text", "Type effects", "Interface", "Menus", "Controls", "Cards", "Status", "Pointer", "Simulations", "Transitions", "Picture swaps", "Light"];
 // What a style can be applied to in the lab: [id, label, field options, file name or text used in the copied code]
 const SOURCES = [["default", "Default", {}], ["photo", "Photo", { source: "./assets/assemble-default.jpg" }], ["text", "Text", { text: "Shader|field" }], ["skein", "Woven Lines", { over: "skein" }], ["aurora", "Aurora", { over: "aurora" }], ["horizon", "Synth Valley", { over: "horizon" }], ["globe", "Dot Globe", { over: "globe" }]];
 const CURTAIN_COLORS = ["#3b82f6", "#ff7333", "#2edb9e", "#f2f2f4"];
@@ -516,6 +564,7 @@ class Component extends DCLogic {
     return this.demoTileRefs[d.id] || (this.demoTileRefs[d.id] = (el) => {
       if (!el || this.demoTileInst[d.id]) return;
       // Build a preview only when it comes near the screen, then replay it once it is half in view
+      if (/Kit$/.test(d.from)) el.inert = true; // the tile opens the page; the live component is there
       const near = new IntersectionObserver(es => {
         if (!es.some(e => e.isIntersecting)) return; near.disconnect();
         const css0 = el.style.cssText, inst = this.demoTileInst[d.id] = d.build(el, false); inst.el = el; inst.css0 = css0;
@@ -706,7 +755,7 @@ class Component extends DCLogic {
       mtCurtainBg: S.mtFace ? S.curtainColor : "#16161a", mtCurtainInk: S.mtFace ? "#09090b" : ink, mtCurtainWord: S.mtFace ? "After" : "Before",
       curtainBg: S.face ? S.curtainColor : "#16161a", curtainInk: S.face ? "#09090b" : ink, curtainLabel: S.face ? "Scene 02" : "Scene 01", curtainWord: S.face ? "After" : "Before",
     };
-    if (!ready) return { ...base, showShader: "none", heroDock: [], startNav: [], shaderNav: [], styleNav: [], sources: [], showSources: "none", textNav: [], uiNav: [], transNav: [], lightNav: [], mTabs: [], accentSwatches: [], demoTiles: [], showDemo: "none", filters: [], shaderTiles: [], labTags: [], palettes: [], sliders: [], tabs: [], subTabs: [], typeModes: [], propRows: [], apiRows: [], curtainColors: [], code: "", tileType: "flex", tileCurtain: "flex", tileReveal: "flex", tileSpring: "flex", emptyDisplay: "none" };
+    if (!ready) return { ...base, showShader: "none", heroDock: [], startNav: [], shaderNav: [], styleNav: [], sources: [], showSources: "none", textNav: [], uiNav: [], swapsNav: [], simsNav: [], pointerNav: [], statusNav: [], cardsNav: [], controlsNav: [], menusNav: [], typefxNav: [], transNav: [], lightNav: [], mTabs: [], accentSwatches: [], demoTiles: [], showDemo: "none", filters: [], shaderTiles: [], labTags: [], palettes: [], sliders: [], tabs: [], subTabs: [], typeModes: [], propRows: [], apiRows: [], curtainColors: [], code: "", tileType: "flex", tileCurtain: "flex", tileReveal: "flex", tileSpring: "flex", emptyDisplay: "none" };
     const E = SF.EFFECTS, O = SF.ORDER, e = E[S.effect];
     const num = (i) => String(i + 1).padStart(2, "0");
     const q = S.query.trim().toLowerCase();
@@ -717,7 +766,7 @@ class Component extends DCLogic {
     const Y = SF.STYLES, shaderShown = [...O.filter(id => match(E[id].name, E[id].desc, "shaders")), ...Y.filter(id => match(E[id].name, E[id].desc, "styles"))], isStyle = Y.includes(S.effect);
     const motionShown = ALLM.filter(m => match(m.name, m.desc, m.cat));
     const navQ = (name, desc) => !q || (name + " " + desc).toLowerCase().includes(q);
-    const CK = { Text: "text", Interface: "ui", Transitions: "trans", Light: "light" };
+    const CK = { Text: "text", "Type effects": "typefx", Interface: "ui", Menus: "menus", Controls: "controls", Cards: "cards", Status: "status", Pointer: "pointer", Simulations: "sims", Transitions: "trans", "Picture swaps": "swaps", Light: "light" };
     const catNav = (c) => ALLM.filter(m => m.cat === c).map(m => navItem(m.id, m.name, "", (q || !S.closed[CK[c]]) && navQ(m.name, m.desc)));
     const demo = this.demoById(S.view);
     const grad = (c) => `conic-gradient(${SF.css(c[0])} 0 25%, ${SF.css(c[1])} 0 50%, ${SF.css(c[2])} 0 75%, ${SF.css(c[3])} 0)`;
@@ -746,7 +795,7 @@ class Component extends DCLogic {
       showSources: on(isStyle, "flex"), sourceName: S.source === "file" ? S.fileName : (SOURCES.find(s => s[0] === S.source) || SOURCES[0])[1],
       sources: isStyle ? [...SOURCES.map(([id, label]) => [id, label, () => this.setSource(id)]), ["file", "Your file…", () => this.openFile()]].map(([id, label, pick]) => ({ label, pick, on: S.source === id ? "true" : "false", border: S.source === id ? ink : "rgba(242,242,244,0.2)", color: S.source === id ? ink : mute })) : [],
       labCat: isStyle ? "Styles" : "Shaders", goLabCat: () => this.goCat(isStyle ? "styles" : "shaders"),
-      textNav: catNav("Text"), uiNav: catNav("Interface"), transNav: catNav("Transitions"), lightNav: catNav("Light"), lightCount: String(ALLM.filter(m => m.cat === "Light").length),
+      textNav: catNav("Text"), uiNav: catNav("Interface"), swapsNav: catNav("Picture swaps"), swapsCount: String(ALLM.filter(m => m.cat === "Picture swaps").length), simsNav: catNav("Simulations"), simsCount: String(ALLM.filter(m => m.cat === "Simulations").length), pointerNav: catNav("Pointer"), pointerCount: String(ALLM.filter(m => m.cat === "Pointer").length), statusNav: catNav("Status"), statusCount: String(ALLM.filter(m => m.cat === "Status").length), cardsNav: catNav("Cards"), cardsCount: String(ALLM.filter(m => m.cat === "Cards").length), controlsNav: catNav("Controls"), controlsCount: String(ALLM.filter(m => m.cat === "Controls").length), menusNav: catNav("Menus"), menusCount: String(ALLM.filter(m => m.cat === "Menus").length), typefxNav: catNav("Type effects"), typefxCount: String(ALLM.filter(m => m.cat === "Type effects").length), transNav: catNav("Transitions"), lightNav: catNav("Light"), lightCount: String(ALLM.filter(m => m.cat === "Light").length),
       shaderCount: String(O.length), textCount: String(ALLM.filter(m => m.cat === "Text").length), uiCount: String(ALLM.filter(m => m.cat === "Interface").length), transCount: String(ALLM.filter(m => m.cat === "Transitions").length),
       filters: [["all", "All", O.length + Y.length + ALLM.length], ["shaders", "Shaders", O.length], ["styles", "Styles", Y.length], ...CATS.map(c => [c, c, ALLM.filter(m => m.cat === c).length])].map(([k, n, c]) => ({ name: n, count: String(c), pick: () => this.setState({ filter: k }), bg: S.filter === k ? ink : "transparent", color: S.filter === k ? "#09090b" : ink })),
       demoTiles: DEMOS.map(d => ({ name: d.name, cat: d.cat, desc: d.desc, display: motionShown.includes(d) ? "flex" : "none", ref: this.demoTileRef(d), open: () => this.setView(d.id), hover: () => this.hoverTile(d.id) })),
@@ -776,6 +825,14 @@ class Component extends DCLogic {
       open_styles: S.closed.styles ? "false" : "true", rot_styles: S.closed.styles ? "0deg" : "90deg", toggle_styles: () => this.setState(s => ({ closed: { ...s.closed, styles: !s.closed.styles } })),
       open_text: S.closed.text ? "false" : "true", rot_text: S.closed.text ? "0deg" : "90deg", toggle_text: () => this.setState(s => ({ closed: { ...s.closed, text: !s.closed.text } })),
       open_ui: S.closed.ui ? "false" : "true", rot_ui: S.closed.ui ? "0deg" : "90deg", toggle_ui: () => this.setState(s => ({ closed: { ...s.closed, ui: !s.closed.ui } })),
+      open_swaps: S.closed.swaps ? "false" : "true", rot_swaps: S.closed.swaps ? "0deg" : "90deg", toggle_swaps: () => this.setState(s => ({ closed: { ...s.closed, swaps: !s.closed.swaps } })),
+      open_sims: S.closed.sims ? "false" : "true", rot_sims: S.closed.sims ? "0deg" : "90deg", toggle_sims: () => this.setState(s => ({ closed: { ...s.closed, sims: !s.closed.sims } })),
+      open_pointer: S.closed.pointer ? "false" : "true", rot_pointer: S.closed.pointer ? "0deg" : "90deg", toggle_pointer: () => this.setState(s => ({ closed: { ...s.closed, pointer: !s.closed.pointer } })),
+      open_status: S.closed.status ? "false" : "true", rot_status: S.closed.status ? "0deg" : "90deg", toggle_status: () => this.setState(s => ({ closed: { ...s.closed, status: !s.closed.status } })),
+      open_cards: S.closed.cards ? "false" : "true", rot_cards: S.closed.cards ? "0deg" : "90deg", toggle_cards: () => this.setState(s => ({ closed: { ...s.closed, cards: !s.closed.cards } })),
+      open_controls: S.closed.controls ? "false" : "true", rot_controls: S.closed.controls ? "0deg" : "90deg", toggle_controls: () => this.setState(s => ({ closed: { ...s.closed, controls: !s.closed.controls } })),
+      open_menus: S.closed.menus ? "false" : "true", rot_menus: S.closed.menus ? "0deg" : "90deg", toggle_menus: () => this.setState(s => ({ closed: { ...s.closed, menus: !s.closed.menus } })),
+      open_typefx: S.closed.typefx ? "false" : "true", rot_typefx: S.closed.typefx ? "0deg" : "90deg", toggle_typefx: () => this.setState(s => ({ closed: { ...s.closed, typefx: !s.closed.typefx } })),
       open_trans: S.closed.trans ? "false" : "true", rot_trans: S.closed.trans ? "0deg" : "90deg", toggle_trans: () => this.setState(s => ({ closed: { ...s.closed, trans: !s.closed.trans } })),
       open_light: S.closed.light ? "false" : "true", rot_light: S.closed.light ? "0deg" : "90deg", toggle_light: () => this.setState(s => ({ closed: { ...s.closed, light: !s.closed.light } })),
       accentSwatches: ACCENTS.map(([n, col, c2]) => ({ name: n, color: col, ring: S.accent === col ? ink : "transparent", pick: () => this.setAccent(col, c2) })),

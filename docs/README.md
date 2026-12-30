@@ -6,10 +6,18 @@ Every shader, style and motion effect in Shaderfield has its own page with a des
 
 - [Shaders](#shaders) · 31
 - [Styles](#styles) · 12
-- [Motion effects](#motion-effects) · 120
-  - [Text](#text) · 32
-  - [Interface](#interface) · 60
-  - [Transitions](#transitions) · 23
+- [Motion effects](#motion-effects) · 159
+  - [Text](#text) · 35
+  - [Type effects](#type-effects) · 4
+  - [Interface](#interface) · 65
+  - [Menus](#menus) · 2
+  - [Controls](#controls) · 12
+  - [Cards](#cards) · 2
+  - [Status](#status) · 6
+  - [Pointer](#pointer) · 1
+  - [Simulations](#simulations) · 1
+  - [Transitions](#transitions) · 25
+  - [Picture swaps](#picture-swaps) · 1
   - [Light](#light) · 5
 
 ## Shaders
@@ -190,6 +198,18 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Caption Pop](motion/captions.md) | `captions` | Subtitle words pop in one at a time. The word being spoken sits on an accent pill. |
 | [Rule List](motion/rule-list.md) | `ruleList` | Rows rise out of a blur while a hairline draws under each one. |
 | [Strike Through](motion/strike.md) | `strike` | A line draws across the text, straight through or as a diagonal cross-out. |
+| [Fly Copy](motion/fly-copy.md) | `flyCopy` | Copy a quote and its letters fly into the button. |
+| [Sand Text](motion/sand-text.md) | `sandText` | A question crumbles grain by grain as the time runs out. Answer, and every grain flies back into its letter. |
+| [Helix Text](motion/helix-text.md) | `helixText` | Letters wind around an upright spiral that turns. Drag it to spin it. |
+
+### Type effects
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Springy Typing](motion/bounce-type.md) | `bounceType` | Every letter you type into a field lands with a bounce. |
+| [Vortex Clear](motion/vortex-clear.md) | `vortexClear` | The text curls into the clear button. Press again and it is thrown back out. |
+| [Spill Limit](motion/spill-limit.md) | `spillLimit` | Letters past the limit fall out of the box, and the box shakes its head. |
+| [Ghost Hint](motion/ghost-hint.md) | `ghostHint` | The rest of the sentence waits in a faint colour. Tab takes it. |
 
 ### Interface
 
@@ -255,6 +275,65 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Menu Morph](motion/menu-morph.md) | `menuMorph` | A round button grows into its own menu from the corner it sits in. |
 | [Gooey Menu](motion/gooey-menu.md) | `gooeyMenu` | A plus button splits into actions that stretch away like drops of liquid, then pull back in. |
 | [Confetti Burst](motion/confetti.md) | `confetti` | A burst goes up from a button. Some of it falls back and settles along the button's top edge. |
+| [Cookie Bite](motion/cookie-bite.md) | `cookieBite` | A consent banner. Accept eats the cookie in three bites, no thanks flicks it away. |
+| [Quiet Pile](motion/quiet-pile.md) | `quietPile` | Notes keep piling up until quiet is switched on. Then they settle into one calm line. |
+| [Pull to Refresh](motion/pull-refresh.md) | `pullRefresh` | A drop stretches out of the top edge as you pull, snaps off and spins while new things load. |
+| [Code Scan](motion/code-scan.md) | `codeScan` | Corner brackets chase a drifting code, lock on, and the code folds into a link. |
+| [Zip Files](motion/zip-files.md) | `zipFiles` | Fanned files rush together, squash and become one parcel. Press it to let them out. |
+
+### Menus
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Tab Bar](motion/tab-bar.md) | `tabBar` | The chosen tab opens to show its name. The others fold back to their icon. |
+| [Drop Tabs](motion/drop-tabs.md) | `dropTabs` | The marker is a drop of glass. Hold it and it swells, drag it and it stretches with your speed, let go and it lands on the nearest tab. |
+
+### Controls
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Keycap](motion/keycap-words.md) | `keycapWords` | One large key. Every press types the next word above it, and the last press locks it in. |
+| [Lock Save](motion/lock-save.md) | `lockSave` | The shackle drops and clicks shut when the save worked. When it did not, it hits the latch and rattles open. |
+| [Plug and Socket](motion/plug-connect.md) | `plugConnect` | Drag the plug along its cord into the socket, or press it. It snaps in with a few sparks and the light comes on. |
+| [Heat Dial](motion/heat-dial.md) | `heatDial` | Turn the ring to a temperature. The marks light up from cold to warm and a word says how it feels. |
+| [Number Stepper](motion/number-stepper.md) | `numberStepper` | Plus and minus with digits that roll the way the number went. Hold a button to go faster; at the limit it nudges back. |
+| [Password Meter](motion/password-meter.md) | `passwordMeter` | Four bars fill and change colour as a password gets better, with one hint about what helps next. |
+| [Mention Field](motion/mention-field.md) | `mentionField` | @ opens a list of people. A pick drops into the sentence as a chip. |
+| [Face Row](motion/invite-row.md) | `inviteRow` | Each person you add pops in as a face in a stacked row. Press a face to take it out again. |
+| [Search Button](motion/search-grow.md) | `searchGrow` | A round button opens into a search field and folds back when you leave it empty. |
+| [Check List](motion/check-list.md) | `checkList` | The box fills, the tick draws itself and a line runs through the words. |
+| [Follow](motion/follow-stack.md) | `followStack` | Your face slides out of the button into the row of followers, and the count goes up by one. |
+| [Make Room](motion/room-action.md) | `roomAction` | Follow shrinks so that Message fits next to it. |
+
+### Cards
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Plan Switch](motion/plan-switch.md) | `planSwitch` | The marker slides between plans while the price counts to its new amount. |
+| [Tear to Split](motion/tear-split.md) | `tearSplit` | Pull a bill apart and each half shows its share. Press it to join it again. |
+
+### Status
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Storage Bar](motion/storage-bar.md) | `storageBar` | Parts of a whole in one bar. Clear one and the others slide together, while the numbers count. |
+| [Stat Chart](motion/stat-chart.md) | `statChart` | A number and its line. Another range reshapes the same line and counts the number over. |
+| [Tape Deck](motion/tape-deck.md) | `tapeDeck` | Two reels wind from one to the other. Turn a reel or drag the wave to move through the sound. |
+| [Goo Dots](motion/goo-dots.md) | `gooDots` | Three drops hop while something thinks, then run together into the answer. |
+| [Stream Reply](motion/stream-reply.md) | `streamReply` | A small thinking pill opens into the answer, which arrives word by word. |
+| [Dot Sphere](motion/dot-sphere.md) | `dotSphere` | A sphere of dots breathes while something thinks. Then the dots fly apart and write a word. |
+
+### Pointer
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Magnet](motion/magnet.md) | `magnet` | A button leans towards the pointer and lets go with a wobble. Its label leans a little further. |
+
+### Simulations
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Fog Glass](motion/fog-glass.md) | `fogGlass` | A steamed window in the rain. Drops run down and leave clear trails, a finger wipes, and the steam comes back. |
 
 ### Transitions
 
@@ -283,6 +362,14 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Whip Pan](motion/whip.md) | `whip` | One window whips off to the side with a speed blur as the next whips in. |
 | [Camera Path](motion/camera-path.md) | `cameraPath` | The camera glides and zooms through a list of stops, holding on each, then pulls back. |
 | [Squeeze](motion/squeeze.md) | `squeeze` | An image between two words pinches down to a sliver and the words close in around it. |
+| [Genie](motion/genie.md) | `genie` | A picture is poured through a funnel into a button, and out again. |
+| [Pixel Relay](motion/pixel-relay.md) | `pixelRelay` | A picture breaks into tiles that hop over to another place and build it again there. |
+
+### Picture swaps
+
+| Effect | Helper | Description |
+|---|---|---|
+| [Peel Corner](motion/peel-corner.md) | `peelCorner` | Lift the lower corner of a picture, like a sticker, to see the one below. |
 
 ### Light
 

@@ -47,7 +47,7 @@ export function free(root) {
   return { uses, sets, members };
 }
 
-const PACKS = ["TOOLS", "UI", "KT", "SCROLL", "DETAIL", "LIVING", "EDIT", "REELS", "THEMING", "BUILDER", "TOUCH"];
+const PACKS = ["TOOLS", "UI", "KT", "SCROLL", "DETAIL", "LIVING", "EDIT", "REELS", "THEMING", "BUILDER", "TOUCH", "HANDS"];
 const TABLES = ["CAMERA", "GRADES", "FX", "LIGHT", "ART", "BG"];
 const LAST = new Set(["ORDER", "STYLES", "PARAM_KEYS", "HELPERS", "motion", "scoped", "BASE_URL"]);   // written by the build instead
 
