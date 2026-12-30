@@ -33,6 +33,7 @@ The repository also contains the Shaderfield site: a component browser where you
 - [Palettes](#palettes)
 - [JavaScript API](#javascript-api)
 - [Motion effects](#motion-effects)
+- [Loading only what you use](#loading-only-what-you-use)
 - [Performance and accessibility](#performance-and-accessibility)
 - [Browser support](#browser-support)
 - [Repository layout](#repository-layout)
@@ -325,6 +326,7 @@ const field = Shaderfield.mount(element, {
 | `field.setSource(urlOrElement)` | Image, video, canvas or field for a style or Particle Portrait. `null` clears it |
 | `field.setOver(id)` | Shader a style is applied to |
 | `field.setText(text)` | Change the text |
+| `field.link(key, signal, { from, to, smooth })` | Tie a parameter to `"scroll"`, `"page"`, `"pointer-x"`, `"pointer-y"`, a function, a spring or an `<audio>`. In HTML: `link-scale="scroll 0.6 1.6"` |
 | `field.render(seconds)` | Draw one deterministic frame |
 | `field.record({ seconds, width, height, fps, bitrate, onProgress })` | Returns a `Promise<Blob>` video |
 | `field.png()` | Returns a PNG data URL of the current frame |
@@ -341,6 +343,7 @@ Globals:
 | `Shaderfield.STYLES` | Style ids in display order |
 | `Shaderfield.PALETTES` | Palette table (mutable) |
 | `Shaderfield.css(rgb)` | `[r,g,b]` (0–1) → `"rgb(…)"` |
+| `Shaderfield.scope(root, setup, options)` | Start and stop a group of effects together, below |
 | `Shaderfield.motion` | Motion helpers, below |
 
 ## Motion effects
@@ -354,8 +357,56 @@ All helpers are in `Shaderfield.motion`. Helpers that run once return a **Promis
 | `ease` | `out`, `expo`, `back`, `in`, `inOut`, `smooth`, `pop`, `spring` (all take 0–1) |
 | `play(seconds, fn)` | Calls `fn(t)` every frame for `seconds`, then resolves |
 | `loop(fn)` → stop | Calls `fn(t)` every frame until stopped |
+| [`spring(from, fn)`](docs/motion/spring-value.md) | A number that chases its goal and keeps its speed |
+| [`stagger(seconds, { from, grid })`](docs/motion/stagger-order.md) | Delays from the middle, the edges, a corner or one cell |
+| [`move(el, { x, y }, { arc })`](docs/motion/arc-move.md) | Travel in a line or along an arc |
+| [`view(change).add(from, to)`](docs/motion/view-flow.md) | Change the page and let its parts flow to their new places |
+| [`press`](docs/motion/press-hold.md), [`pinchZoom`](docs/motion/pinch-zoom.md), [`sortBoard`](docs/motion/sort-board.md) | Double and long presses, two-finger zoom, sorting between lists |
 
----
+### Pause, rewind and scrub
+
+Every effect runs on a clock of its own. What a helper returns can also control it:
+
+```js
+const effect = Shaderfield.motion.rise(title, { by: "char" });
+
+effect.pause();
+effect.progress = 0.5;       // or effect.seek(seconds)
+effect.speed = 2;
+effect.reverse();            // a promise for when it is back at the start
+effect.follow("scroll");     // the scroll position decides how far it is
+effect.cancel();             // stop and put the elements back
+await effect;
+```
+
+Effects that keep going return their stop function, which has `pause()`, `play()`, `seek()` and `speed` too. Anywhere a spring is used, set it with `visualDuration` (how long it seems to take) and `bounce` (0 to about 0.4).
+
+### Scopes
+
+A scope stops everything started inside it and puts the elements back. It can follow the screen size, which suits single-page apps and components:
+
+```js
+const { motion } = Shaderfield;
+const stop = Shaderfield.scope("#hero", ({ $, wide }) => {
+  motion.rise($("h1"));
+  if (wide) motion.magnet($(".cta"));
+}, { media: { wide: "(min-width: 700px)" } });
+
+stop();
+```
+
+## Loading only what you use
+
+`shaderfield.js` holds everything. For a page that uses a few effects, build the parts:
+
+```sh
+npm install
+npm run build
+```
+
+- **A small start.** `dist/core.js` (21 KB gzipped) defines `<shader-field>` and fetches each effect when the page needs it. `Shaderfield.use("rise", "toast")` fetches motion helpers.
+- **One script with just your parts.** `node tools/build.mjs --only halo,rise,toast --out mine.js`.
+- **Modules.** Install the built folder in your project (`npm install ../shaderfield`), then import what you need, with TypeScript types: `import { mount } from "shaderfield/core"`, `import rise from "shaderfield/motion/rise"`.
 
 ## Performance and accessibility
 
@@ -387,7 +438,10 @@ shaderfield/
 ├── support.js              Runtime for the site. Not needed for the library.
 ├── shaderfield-demos.js    Demo stages for the site. Not needed for the library.
 ├── assets/                 Logos, icons, social preview, shader and style previews and Assemble's default image
-├── examples/               Hero background, motion and frame-by-frame examples
+├── examples/               Pages to start from and a motion playground
+├── tools/                  Build scripts for the parts, modules and types
+├── tests/                  Browser tests: npm test
+├── CHANGELOG.md            What changed
 ├── robots.txt, sitemap.xml, site.webmanifest
 ├── LICENSE
 └── README.md
@@ -400,5 +454,5 @@ Shaderfield is designed and built by **Nchanji Faithful** ([GitHub](https://gith
 Released under the [MIT License](LICENSE). You can use it in personal and commercial projects, modify it and redistribute it, as long as the copyright and license notice stay with the code.
 
 - **Issues and ideas.** Open an issue on GitHub with the effect id, your browser and a short description or screen recording.
-- **Contributing.** New shaders go in `shaderfield.js` with a 160 × 100 preview in `assets/shader-previews/` (named after the shader's display name, and added to `PREVIEW` in `index.html`) and a page in `docs/shaders/`. New motion helpers go in the `motion` export, with a demo in `shaderfield-demos.js` and a page in `docs/motion/`.
+- **Contributing.** New shaders go in `shaderfield.js` with a 160 × 100 preview in `assets/shader-previews/` (named after the shader's display name, and added to `PREVIEW` in `index.html`) and a page in `docs/shaders/`. New motion helpers go in the `motion` export, with a demo in `shaderfield-demos.js` and a page in `docs/motion/`. Run `npm test` before you send it; it needs Chrome or Edge.
 - **Versioning.** The site loads the library with a `?v=` cache key. Bump it on every release so visitors get the new file.
