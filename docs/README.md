@@ -6,6 +6,7 @@ Every shader, style and motion effect in Shaderfield has its own page with a des
 
 - [Shaders](#shaders) · 31
 - [Styles](#styles) · 12
+- [Camera moves](styles/camera.md) · 9
 - [Motion effects](#motion-effects) · 168
   - [Text](#text) · 36
   - [Type effects](#type-effects) · 4
@@ -157,6 +158,10 @@ A style is applied to something else: an image, a video, text, or any shader abo
 | [Risograph](styles/riso.md) | `riso` | GLSL · WebGL 2 | Prints an image, a video, text or another shader in spot inks, with grain and plates slightly out of register. |
 | [Stained Glass](styles/stained.md) | `stained` | GLSL · WebGL 2 | Sets an image, a video, text or another shader in leaded panes of coloured glass. |
 | [Ink Wash](styles/sumi.md) | `sumi` | GLSL · WebGL 2 | Paints an image, a video, text or another shader in layered ink that pools and bleeds on paper. |
+
+### Camera moves
+
+[All 9 camera moves](styles/camera.md), with their IDs and parameters.
 
 ## Motion effects
 

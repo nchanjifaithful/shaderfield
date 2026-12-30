@@ -2197,7 +2197,53 @@ outColor=vec4(o,1.0);}`;
       uniforms: (c, p, e) => { const g = c.palName === "sumi" ? c.pal : [...darkRamp(c.pal).slice(0, 3), c.pal[1]]; return { ...styleBase(c, p, e), uBleed: p.bleed, uLayers: Math.round(p.layers), uPool: p.pool, uDry: p.dry, uTex: p.texture, uSeal: p.seal, uWet: p.wet, uP0: g[0], uP1: g[1], uP2: g[2], uP3: g[3], uPaper: [0.965, 0.95, 0.915] }; },
     },
   });
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso", "stained", "sumi"];
+
+  // ── Camera moves: one virtual camera over any source. Each move is a small pose function ──
+  // Pose: [x, y, zoom, roll, yaw, pitch, background zoom]; x and y are fractions of the frame, angles are radians.
+  const F_CAMERA = STYLE_HEAD + `
+uniform vec4 uA; uniform vec4 uB; uniform vec3 uA2; uniform vec3 uB2; uniform float uBlur; uniform float uSubject; uniform float uVoid;
+vec2 cam(vec2 q,vec4 a,vec3 b){float asp=uRes.x/uRes.y;q.x*=asp;
+float cy=cos(b.x),sy=sin(b.x),cp=cos(b.y),sp=sin(b.y);vec3 d=vec3(q,1.6);d=vec3(d.x,cp*d.y-sp*d.z,sp*d.y+cp*d.z);d=vec3(cy*d.x+sy*d.z,d.y,-sy*d.x+cy*d.z);
+vec3 o=vec3(-sy*cp*1.6,sp*1.6,1.6-cy*cp*1.6);vec2 h=o.xy+d.xy*((1.6-o.z)/max(d.z,0.15));
+float c=cos(a.w),s=sin(a.w);h=mat2(c,-s,s,c)*h;float back=smoothstep(uSubject,uSubject+0.45,length(h*vec2(0.8,0.62)));h/=mix(a.z,b.z,back);h.x/=asp;return h+a.xy;}
+vec2 fold(vec2 u){return 1.0-abs(mod(u,2.0)-1.0);}
+void main(){vec2 q=vec2(vUv.x,1.0-vUv.y)-0.5;vec3 c=vec3(0.0);float j=h21(gl_FragCoord.xy)-0.5;
+for(int i=0;i<12;i++){float t=((float(i)+0.5+j)/12.0-0.5)*uBlur+0.5;vec2 g=cam(q,mix(uA,uB,t),mix(uA2,uB2,t))+0.5;vec2 k=step(vec2(0.0),g)*step(g,vec2(1.0));c+=src(fold(g)*uRes,1.0)*mix(1.0,k.x*k.y,uVoid);}
+outColor=vec4(c/12.0,1.0);}`;
+  const sway = (t, s) => Math.sin(t * 1.7 + s) * 0.5 + Math.sin(t * 2.9 + s * 2.3) * 0.3 + Math.sin(t * 6.1 + s * 4.1) * 0.2;   // smooth, repeatable hand movement
+  const zoomBy = (a, u, k) => 1 + Math.abs(a) * k * (a < 0 ? 1 - u : u);   // a negative amount runs the zoom backwards, never past the picture's edge
+  // id: [name, description, pose(u eased 0-1, amount, seconds), options]
+  const CAMERA = {
+    camPushIn: ["Push In", "The camera moves slowly towards the middle of the picture.", (u, a) => [0, 0, zoomBy(a, u, 0.45)]],
+    camPullOut: ["Pull Out", "Starts close and draws back to show the whole picture.", (u, a) => [0, 0, zoomBy(-a, u, 0.6)]],
+    camTruck: ["Truck", "Slides sideways while the background moves less than the subject.", (u, a) => [0.17 * a * (u * 2 - 1), 0, 1.42, 0, 0, 0, 1.3]],
+    camJib: ["Jib", "Swings up on an arc and settles level.", (u, a) => [0.1 * a * Math.sin(u * 3.1416), 0.18 * a * (1 - u), 1.45, 0.05 * a * Math.sin(u * 3.1416), 0, 0.25 * a * (1 - u)]],
+    camOrbit: ["Orbit", "Circles the subject without stopping.", (u, a, t, w) => [0.03 * a * Math.cos(w), 0.02 * a * Math.sin(w), 1.4, 0, 0.32 * a * Math.sin(w), 0.2 * a * Math.cos(w)], { spin: true }],
+    camDutch: ["Dutch Angle", "Tips the horizon and holds it, for unease.", (u, a) => [0, 0, 1.12 + 0.4 * u * Math.min(1, Math.abs(a)), 0.3 * a * u]],
+    camWhipPan: ["Whip Pan", "A pan so fast that the picture smears, then stops dead.", (u, a, t, w, r) => { const k = Math.min(1, Math.max(0, (r - 0.4) / 0.14)), e = k * k * (3 - 2 * k); return [2 * a * e, 0, 1.12, 0, 0, 0]; }, { blur: 3, ping: 0 }],
+    camEarthZoom: ["Earth Zoom", "Falls from very far away, turning, until the picture fills the frame.", (u, a, t, w, r) => { const k = Math.pow(1 - Math.min(1, r / 0.75), 2.2); return [0, 0, 1.02 / (1 + 7 * Math.abs(a) * k), 1.4 * a * k]; }, { ping: 0, blur: 1.5, empty: 1 }],
+    camWiggle: ["Wiggle", "Steps between two viewpoints, like a lenticular print.", (u, a, t) => { const s = [-1, 0, 1, 0][Math.floor(t * 8 + 1e-6) % 4] * a; return [0.012 * s, 0, 1.12, 0, 0.07 * s, 0, 1.12 + 0.02 * s]; }, { spin: true, blur: 0 }],
+  };
+  for (const id in CAMERA) {
+    const [name, desc, pose, o = {}] = CAMERA[id];
+    EFFECTS[id] = {
+      name, from: "Camera move", cat: "Style", group: "Camera", kind: "GLSL", gl2: true, res: 1, palette: "ember", palettes: ["ember"], over: "horizon", desc,
+      hint: "Use your own photo or video",
+      params: styleParams([P("amount", "Amount", -2, 2, 0.01, 1), P("secs", "Length", 0.5, 20, 0.1, o.spin ? 6 : 4, "s"), ...(o.spin ? [] : [P("ping", "Back and forth", 0, 1, 1, o.ping ?? 1)]), P("blur", "Motion blur", 0, 4, 0.01, o.blur ?? 1), P("subject", "Subject size", 0, 1, 0.01, o.sub ?? 0.25)], { contrast: 1 }),
+      frag: F_CAMERA,
+      uniforms: (c, p, e) => {
+        const at = (t) => {
+          t = Math.max(0, t); let r = t / p.secs; const w = r * 6.283185307; if (!o.spin) { r %= p.ping >= 0.5 ? 2 : 1; if (r > 1) r = 2 - r; }
+          const u = r * r * (3 - 2 * r), v = pose(u, p.amount, t, w, r), z = Math.max(0.05, v[2]);
+          return [[v[0], v[1], z, v[3] || 0], [v[4] || 0, v[5] || 0, Math.max(0.05, v[6] || z)]];
+        };
+        const f = 1 / 48, a = at(c.t), n = at(c.t + f), wrap = Math.abs(n[0][2] - a[0][2]) > 0.8 || Math.abs(n[0][0] - a[0][0]) > 0.9, b = wrap ? a : n;
+        return { ...styleBase(c, p, e), uA: a[0], uB: b[0], uA2: a[1], uB2: b[1], uBlur: p.blur, uSubject: p.subject, uVoid: o.empty || 0 };
+      },
+    };
+  }
+
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso", "stained", "sumi", ...Object.keys(CAMERA)];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
