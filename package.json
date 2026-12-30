@@ -1,0 +1,48 @@
+{
+  "name": "shaderfield",
+  "version": "3.0.0",
+  "description": "Shader backgrounds, picture styles and motion for the web. One script, no dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./core": "./dist/core.js",
+    "./effects/*": "./dist/effects/*.js",
+    "./motion/*": "./dist/motion/*.js",
+    "./catalog.json": "./dist/catalog.json",
+    "./shaderfield.js": "./shaderfield.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "shaderfield.js",
+    "assets/assemble-default.jpg",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test --test-force-exit \"tests/*.test.mjs\"",
+    "pretest": "npm run build",
+    "prepack": "npm run build"
+  },
+  "homepage": "https://shaderfield.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nchanjifaithful/shaderfield.git"
+  },
+  "keywords": [
+    "shader",
+    "webgl",
+    "animation",
+    "motion",
+    "background",
+    "text-animation",
+    "custom-element"
+  ],
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "esbuild": "0.28.2"
+  }
+}

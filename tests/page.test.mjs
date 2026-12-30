@@ -15,6 +15,6 @@ test("a scope stops everything inside it, puts elements back and follows the scr
 });
 
 test("a shader setting can follow a number", async () => {
-  const r = await t.b.run(async () => { S.innerHTML = '<div style="width:300px;height:200px"></div>'; let v = 0; const f = Shaderfield.mount(S.firstChild, { effect: "smoke" }), k = f.effect.params[0].key; f.link(k, () => v, { from: 1, to: 3, smooth: 0 }); await sleep(200); const a = f.params[k]; v = 0.5; await sleep(200); const c = f.params[k]; f.link(k, null); v = 1; await sleep(150); const d = f.params[k]; f.destroy(); return [a, c, d]; });
+  const r = await t.b.run(async () => { S.innerHTML = '<div style="width:300px;height:200px"></div>'; let v = 0; const f = Shaderfield.mount(S.firstChild, { effect: "halo" }), k = f.effect.params[0].key; f.link(k, () => v, { from: 1, to: 3, smooth: 0 }); await sleep(200); const a = f.params[k]; v = 0.5; await sleep(200); const c = f.params[k]; f.link(k, null); v = 1; await sleep(150); const d = f.params[k]; f.destroy(); return [a, c, d]; });
   assert.deepEqual(r, [1, 2, 2]); t.clean();
 });

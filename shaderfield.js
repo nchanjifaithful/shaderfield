@@ -2458,12 +2458,16 @@ outColor=vec4(o,1.0);}`;
   }
   const defaults = (e) => Object.fromEntries(e.params.map(p => [p.key, p.def]));
 
+  // In the build that loads parts on demand, FETCH.effect(id) brings an effect in. Until it is there the field shows a still colour
+  const FETCH = { effect: null };
+  const WAITING = { name: "", kind: "", params: [], palette: "ember" };
+  const plain = (cv, pal) => { const d = PALETTES[pal] && PALETTES[pal].reduce((a, b) => (a[0] + a[1] + a[2] < b[0] + b[1] + b[2] ? a : b)); if (d) cv.style.background = `rgb(${d.slice(0, 3).map(v => Math.round(v * 120)).join(" ")})`; return { canvas: cv, draw() {}, destroy() {} }; };
   class Field {
     constructor(el, o = {}) {
       this.el = el; this.clock = o.time ?? 0; this.visible = true; this.paused = o.autoplay === false;
       this.respectReducedMotion = o.respectReducedMotion !== false;
       this.m = { x: 0, y: 0, z: 0, tz: 0, v: 0, px: 0, py: 0 }; this.shock = { x: 0, y: 0, t: -99 }; this.burst = null; this.fixed = null;
-      this.text = o.text; this.over = o.over || null; this.source = null; if (o.source) this.setSource(o.source);
+      this.text = o.text; this.setOver(o.over); this.source = null; if (o.source) this.setSource(o.source);
       if (getComputedStyle(el).position === "static") el.style.position = "relative";
       if (typeof IntersectionObserver === "function") { this.io = new IntersectionObserver(es => { this.visible = es[es.length - 1].isIntersecting; }, { rootMargin: "120px" }); this.io.observe(el); }
       this.setEffect(o.effect || "current", o.palette, o.params);
@@ -2478,21 +2482,27 @@ outColor=vec4(o,1.0);}`;
       el.addEventListener("pointermove", this.onMove); el.addEventListener("pointerleave", this.onLeave); el.addEventListener("pointerdown", this.onDown);
     }
     setEffect(id, palette, params) {
-      const e = EFFECTS[id] || EFFECTS.current; this.id = EFFECTS[id] ? id : "current"; this.effect = e;
+      const ask = this.ask = {};
+      if (!EFFECTS[id] && FETCH.effect) {
+        FETCH.effect(id).then(() => { if (this.ask === ask) this.setEffect(id, palette, params ? { ...params, ...this.late } : this.late); }, (e) => { console.warn(e.message); if (this.ask === ask && id !== "current") this.setEffect("current", palette); });
+        this.late = {}; if (this.r) return this;   // keep showing the last effect until the new one is here
+      }
+      const e = EFFECTS[id] || EFFECTS.current || WAITING; this.id = EFFECTS[id] ? id : "current"; this.effect = e;
+      if (e !== WAITING) this.late = null;
       this.params = Object.assign({ speed: 1 }, defaults(e), params || {});
       this.palette = palette && PALETTES[palette] && (!e.palettes || e.palettes.includes(palette)) ? palette : e.palette;
-      const kind = rendererKind(this.id);
+      const kind = e === WAITING ? "wait" : rendererKind(this.id);
       if (!this.r || this.rk !== kind) {
         if (this.r) { this.r.destroy(); this.r.canvas.remove(); }
         const cv = document.createElement("canvas");
         cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;";
         this.el.insertBefore(cv, this.el.firstChild);
-        this.r = makeRenderer(cv, this.id); this.rk = kind;
+        this.r = e === WAITING ? plain(cv, palette) : makeRenderer(cv, this.id); this.rk = kind;
       }
       return this;
     }
     setText(s) { this.text = s; return this; }
-    setOver(id) { this.over = id || null; return this; }
+    setOver(id) { this.over = id || null; const k = id && String(id).split(":")[0]; if (k && !EFFECTS[k] && FETCH.effect) FETCH.effect(k).catch(e => console.warn(e.message)); return this; }
     // An image, canvas, video or Field, or the URL of an image or video. null clears it.
     setSource(src) {
       this.dropVideo(); const tok = this.srcTok = {}, ok = (el) => { if (this.srcTok === tok) { this.source = el; this.loading = false; } };
@@ -2505,7 +2515,7 @@ outColor=vec4(o,1.0);}`;
       return this;
     }
     dropVideo() { if (this.video) { this.video.onerror = null; this.video.pause(); this.video.removeAttribute("src"); this.video.load(); this.video = null; } }
-    set(k, v) { if (typeof k === "object") Object.assign(this.params, k); else this.params[k] = v; return this; }
+    set(k, v) { if (this.late) typeof k === "object" ? Object.assign(this.late, k) : (this.late[k] = v); if (typeof k === "object") Object.assign(this.params, k); else this.params[k] = v; return this; }
     setPalette(p) { if (PALETTES[p]) this.palette = p; return this; }
     // Let a setting follow something that changes: field.link("scale", "scroll", { from: 0.6, to: 1.6, smooth: 0.2 }). null lets go
     link(k, src, o = {}) {
@@ -2584,7 +2594,7 @@ outColor=vec4(o,1.0);}`;
       }
       attrParams() {
         const params = {};
-        for (const k of new Set(["speed", ...Object.values(EFFECTS).flatMap(e => e.params.map(p => p.key))])) { const v = parseFloat(this.getAttribute(k)); if (!isNaN(v)) params[k] = v; }
+        for (const k of new Set([...PARAM_KEYS, ...Object.values(EFFECTS).flatMap(e => e.params.map(p => p.key))])) { const v = parseFloat(this.getAttribute(k)); if (!isNaN(v)) params[k] = v; }
         return params;
       }
       disconnectedCallback() { this.f && this.f.destroy(); this.f = null; }
@@ -4149,7 +4159,7 @@ outColor=vec4(o,1.0);}`;
   // Every helper is handed out through steer(). One-time effects return a promise with playback controls; effects that
   // keep going return stop(), with the same controls that make sense for it
   let SCOPE = null;
-  const steer = (fn) => (...args) => {
+  const steer = (fn) => Object.assign((...args) => {
     const last = args.length - 1; if (isPlain(args[last])) args[last] = feel(args[last]);
     const c = new Clock(), snap = shot(args), start = () => fn(...args), scope = SCOPE, r = c.calm(() => { c.zero = c.turned = c.at; return inside(c, start); });
     const base = { pause: () => c.pause(), play: () => c.play(), seek: (t) => c.seek(t) };
@@ -4168,7 +4178,7 @@ outColor=vec4(o,1.0);}`;
       follow: (src, o = {}) => { c.pause(); const s = signal(src, o.target || roots(args)); let was = -1, on = true; const step = () => { if (!on) return; const v = clamp(s.get()); if (Math.abs(v - was) > 1e-4) { was = v; out.progress = v; } frame(step); }; step(); const stop = () => { on = false; s.off(); }; if (scope) scope.push(stop); return stop; } };
     props.duration = { get: () => c.end }; props.progress = { get: () => (c.end ? clamp((c.want ?? c.time) / c.end) : c.over ? 1 : 0), set: (p) => { const my = (c.ask = {}); measure().then(d => { if (c.ask === my) c.seek(clamp(p) * d); }); } };
     if (scope) scope.push(more.cancel); return give(out, more);
-  };
+  }, fn);
   const roots = (args) => args.find(isEl) || document.documentElement;
 
   // Scope: everything started inside setup stops together, and the elements go back to how they were. It can follow the screen size
@@ -4316,5 +4326,5 @@ outColor=vec4(o,1.0);}`;
   const motion = { ease: EZ, TYPE_MODES: Object.keys(TYPE_MODES), spring, stagger, view };
   for (const k in HELPERS) motion[k] = steer(HELPERS[k]);
   const scoped = (el, o) => { const f = mount(el, o); if (SCOPE) SCOPE.push(() => f.destroy()); return f; };
-  window.Shaderfield = { version: "3.0.0", textPanel, EFFECTS, ORDER, STYLES, PALETTES, Field, mount: scoped, scope, css, motion };
+  window.Shaderfield = { version: "3.0.0", textPanel, EFFECTS, ORDER, STYLES, PALETTES, Field, mount: scoped, scope, css, motion, load: async () => EFFECTS, use: async () => motion };
 })();

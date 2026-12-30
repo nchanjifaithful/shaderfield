@@ -7,7 +7,7 @@ import { setup } from "./lib/setup.mjs";
 const t = setup();
 
 test("view: the change happens, names are cleaned up, and it can be awaited", async () => {
-  const r = await t.b.run(async () => { S.innerHTML = '<div class="box" id="a"></div>'; const a = document.getElementById("a"); const v = M.view(() => { a.style.width = "300px"; a.style.marginLeft = "200px"; }, { duration: 1, arc: 0.3 }).add(a); await sleep(150); const during = document.getAnimations().length; await v; return { during, w: a.style.width, name: a.style.viewTransitionName, root: document.documentElement.style.viewTransitionName, css: [...document.querySelectorAll("style")].some((s) => /view-transition/.test(s.textContent)) }; });
+  const r = await t.b.run(async () => { S.innerHTML = '<div class="box" id="a"></div>'; const a = document.getElementById("a"); const v = M.view(() => { a.style.width = "300px"; a.style.marginLeft = "200px"; }, { duration: 1, arc: 0.3 }).add(a); let during = 0, over = false; v.then(() => { over = true; }); while (!over && !during) { await sleep(10); during = document.getAnimations().length; } await v; return { during, w: a.style.width, name: a.style.viewTransitionName, root: document.documentElement.style.viewTransitionName, css: [...document.querySelectorAll("style")].some((s) => /view-transition/.test(s.textContent)) }; });
   assert.ok(r.during > 0, "nothing animated"); assert.equal(r.w, "300px"); assert.equal(r.name, ""); assert.equal(r.root, ""); assert.equal(r.css, false); t.clean();
 });
 
