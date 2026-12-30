@@ -4205,8 +4205,49 @@ outColor=vec4(o,1.0);}`;
     return run(dl + d, t => { const [x, y, q] = way(ez(clamp((t - dl) / d))); el.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`; el.style.rotate = Math.abs(q) > 0.004 ? q.toFixed(2) + "deg" : ""; });
   }
 
+  // View: change the page and let the old and new places of its parts flow into each other. Uses the browser's view
+  // transitions; where there are none, or with reduced motion, the change simply happens
+  const LOOKS = { fade: [{ opacity: 0 }, { opacity: 1 }], scale: [{ opacity: 0, transform: "scale(.88)" }, { opacity: 1, transform: "none" }], rise: [{ opacity: 0, transform: "translateY(28px)" }, { opacity: 1, transform: "none" }], drop: [{ opacity: 0, transform: "translateY(-28px)" }, { opacity: 1, transform: "none" }], blur: [{ opacity: 0, filter: "blur(16px)" }, { opacity: 1, filter: "blur(0px)" }], circle: [{ clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)" }], none: null };
+  // A spring as a CSS easing: [seconds, "linear(…)"]
+  const springCSS = (w, z) => { const f = (t) => { if (z >= 1) return 1 - (1 + w * t) * Math.exp(-w * t); const d = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t)); }; let T = 0.1; for (let t = 0; t < 6; t += 0.01) if (Math.abs(1 - f(t)) > 0.002) T = t + 0.02; const n = Math.max(24, Math.round(T * 60)); return [T, `linear(${Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : +f(i / n * T).toFixed(4))).join(",")})`]; };
+  let viewLive = null, viewN = 0; const viewIds = new WeakMap();
+  function view(change, o = {}) {
+    o = feel(o); const parts = [], doc = document.documentElement; let ok, no, vt = null, rate = 1, still = false;
+    const done = new Promise((a, b) => { ok = a; no = b; }), anims = () => document.getAnimations().filter(a => a.effect && String(a.effect.pseudoElement).startsWith("::view-transition")), tune = () => anims().forEach(a => { a.playbackRate = rate; if (still) a.pause(); });
+    const api = { add(from, to, opt) { if (isPlain(to)) { opt = to; to = undefined; } parts.push({ from, to, o: opt || {} }); return api; }, then: (...f) => done.then(...f), catch: (f) => done.catch(f), finally: (f) => done.finally(f), pause() { still = true; tune(); return api; }, play() { still = false; anims().forEach(a => a.play()); return api; }, skip() { vt && vt.skipTransition(); return api; } };
+    Object.defineProperty(api, "speed", { get: () => rate, set: (v) => { rate = +v; tune(); } });
+    const start = async () => {
+      if (!document.startViewTransition || reduced) { await change(); return; }
+      if (viewLive) viewLive.skipTransition();
+      const tagged = [], old = new Map(), fresh = new Map(), css = document.createElement("style"), key = (e) => { const k = e.dataset.viewKey; if (k) return k.replace(/[^\w-]/g, "_"); if (!viewIds.has(e)) viewIds.set(e, "e" + ++viewN); return viewIds.get(e); };
+      const tag = (map, after) => parts.forEach((p, i) => all(after ? p.to ?? p.from : p.from).forEach((e, j) => { if (!e.isConnected || !e.getClientRects().length) return; const name = `sf-${p.to != null ? `p${i}-${j}` : key(e)}`; if (map.has(name)) return; tagged.push([e, e.style.viewTransitionName]); e.style.viewTransitionName = name; const r = e.getBoundingClientRect(); map.set(name, { r, rad: getComputedStyle(e).borderTopLeftRadius, i, j, p }); }));
+      const untag = () => tagged.splice(0).reverse().forEach(([e, v]) => { e.style.viewTransitionName = v; }), rootName = doc.style.viewTransitionName; doc.style.viewTransitionName = o.page ? "root" : "none"; tag(old, false);
+      const [T, E] = springCSS(o.frequency ?? 13, o.damping ?? 0.82), ms = (o.duration ?? T) * 1000, ease = o.ease ?? E, delay = (m) => { const n = [...(fresh.has(m.name) ? fresh : old).values()].filter(q => q.i === m.i).length, s = m.p.o.stagger ?? o.stagger; return ((m.p.o.delay || 0) + (typeof s === "function" ? s(m.j, n) : (s || 0) * m.j)) * 1000; };
+      vt = viewLive = document.startViewTransition(async () => {
+        untag(); await change(); tag(fresh, true); let t = "::view-transition{pointer-events:none}";
+        for (const name of new Set([...old.keys(), ...fresh.keys()])) {
+          const a = old.get(name), b = fresh.get(name), m = b || a; m.name = name; const crop = m.p.o.crop ?? (a && b && Math.abs(a.r.width / a.r.height - b.r.width / b.r.height) > 0.02);
+          t += `::view-transition-group(${name}){animation-duration:${ms}ms;animation-timing-function:${ease};animation-delay:${a && b ? delay(m) : 0}ms;animation-fill-mode:both;z-index:${m.p.o.z ?? m.i};${crop && a && b ? "overflow:clip;" : ""}}`;
+          if (a && b) t += `::view-transition-old(${name}),::view-transition-new(${name}){animation-duration:${ms * 0.45}ms;animation-delay:${delay(m)}ms;${crop ? "width:100%;height:100%;object-fit:cover;" : ""}}`; else t += `::view-transition-${b ? "new" : "old"}(${name}){animation:none}`;
+        }
+        css.textContent = t; document.head.appendChild(css);
+      });
+      const put = (name, kind, frames, opt = {}) => frames && doc.animate(frames, { duration: ms, easing: ease, fill: "both", ...opt, pseudoElement: `::view-transition-${kind}(${name})` });
+      vt.ready.then(() => {
+        for (const name of new Set([...old.keys(), ...fresh.keys()])) {
+          const a = old.get(name), b = fresh.get(name), m = b || a, d = delay(m), q = m.p.o;
+          if (a && b) { if (a.rad !== b.rad) put(name, "group", [{ borderRadius: a.rad }, { borderRadius: b.rad }], { delay: d }); if (q.arc ?? o.arc) { const x = b.r.left - a.r.left, y = b.r.top - a.r.top, way = bow(0, 0, x, y, q.arc ?? o.arc); put(name, "group", Array.from({ length: 25 }, (_, i) => { const p = i / 24, [u, v, w] = way(p); return { translate: `${(u - x * p).toFixed(1)}px ${(v - y * p).toFixed(1)}px`, rotate: w.toFixed(2) + "deg" }; }), { delay: d }); } }
+          else { const k = b ? q.enter ?? o.enter ?? "fade" : q.exit ?? o.exit ?? "fade", f = Array.isArray(k) ? k : LOOKS[k]; put(name, b ? "new" : "old", f && (b ? f : [...f].reverse()), { delay: d, duration: b ? ms : ms * 0.6, easing: b && !(f && f[0].clipPath) ? ease : "ease-out" }); }
+        }
+        if (rate !== 1 || still) tune();
+      }).catch(() => {});
+      try { await vt.updateCallbackDone; await vt.finished; } finally { css.remove(); untag(); if (viewLive === vt) { viewLive = null; doc.style.viewTransitionName = rootName; } }
+    };
+    Promise.resolve().then(start).then(ok, no); return api;
+  }
+
   const HELPERS = { typeIn, curtain, revealWords, springFollow, rise, lineRise, cycleWords, cut, typeLines, countUp, tick, bars, focusCard, pressable, signalBars, tabMorph, maskedScroll, iris, drawFrame, drawLine, stripes, cameraPush, flash, radialReveal, penTrail, underlayReveal, typeSwap, rollWords, solve, lyricFlow, bracketHop, colorIndex, discStack, pop, shock, spectrumRing, shine, typingDots, bracketCursor, glowText, neonType, focusPull, trackIn, clickCursor, scanBeam, wire, glowHub, traceBorder, pickFocus, lockClick, pushThrough, glyphWrite, slamIn, kinetic, splitTone, colorWave, converge, slotRoll, captions, wordTrail, marquee, underlineCycle, pillWords, squareReveal, centerSplit, typewriter, ruleList, strike, odometer, toastStack, dotMorph, coverflow, cardDrift, morph, flipCard, progressButton, liveFeed, faceScan, coinPill, streak, nodeMap, dragSwap, waveform, promptSend, swatches, tilePop, timeline, flickerIn, candles, toggle, stepList, photoFlicker, blinds, columnWipe, blockWipe, doors, beamWipe, markExpand, circleFlood, runway, whip, circleSweep, cameraPath, squeeze, ignite, tiltGlare, cardFan, avatarLift, arrowOpen, digitPop, stateSwap, iconSwap, checkDraw, likeBurst, errorShake, inputDissolve, toast, skeleton, menuMorph, gooeyMenu, confetti, organicShimmer, move, play, loop: loopFx };
-  const motion = { ease: EZ, TYPE_MODES: Object.keys(TYPE_MODES), spring, stagger };
+  const motion = { ease: EZ, TYPE_MODES: Object.keys(TYPE_MODES), spring, stagger, view };
   for (const k in HELPERS) motion[k] = steer(HELPERS[k]);
   const scoped = (el, o) => { const f = mount(el, o); if (SCOPE) SCOPE.push(() => f.destroy()); return f; };
   window.Shaderfield = { version: "3.0.0", textPanel, EFFECTS, ORDER, STYLES, PALETTES, Field, mount: scoped, scope, css, motion };
