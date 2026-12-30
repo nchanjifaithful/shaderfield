@@ -3788,7 +3788,8 @@ outColor=vec4(o,1.0);}`;
       if (x.some((a, i) => Math.abs(goal[i] - a) > eps || Math.abs(v[i]) > eps * w)) { apply(x); rafFx(step); } else settle(); };
     apply(x);
     return { to(g) { if (dead) return Promise.resolve(); g.forEach((a, i) => { if (a != null) goal[i] = a; }); if (reduced) { settle(); return Promise.resolve(); }
-      if (!on) { on = true; last = now(); rafFx(step); } return new Promise(r => waiting.push(r)); }, stop() { dead = true; waiting.forEach(f => f()); waiting = []; } };
+      if (!on) { on = true; last = now(); rafFx(step); } return new Promise(r => waiting.push(r)); }, at(g) { g.forEach((a, i) => { if (a != null) { goal[i] = x[i] = a; v[i] = 0; } }); if (!dead) apply(x); }, push(g) { g.forEach((a, i) => { v[i] += a || 0; }); if (!on && !dead && !reduced) { on = true; last = now(); rafFx(step); } },
+      stop() { dead = true; waiting.forEach(f => f()); waiting = []; } };
   }
   const listen = (el, map) => { for (const k in map) el.addEventListener(k, map[k]); return () => { for (const k in map) el.removeEventListener(k, map[k]); }; };
 
@@ -4008,5 +4009,47 @@ outColor=vec4(o,1.0);}`;
   }
 
   const css = (c) => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`;
+  // ── Shared tools: what the families of effects below have in common ──
+  const KIT = {};
+  const TOOLS = (() => {
+    const make = (tag, css, parent, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+    const keep = (...els) => { const s = els.map(e => e.getAttribute("style")); return () => els.forEach((e, i) => (s[i] == null ? e.removeAttribute("style") : e.setAttribute("style", s[i]))); };
+    const px = (v) => v.toFixed(2) + "px", deg = (v) => v.toFixed(2) + "deg", hide = (e) => { e.setAttribute("aria-hidden", "true"); return e; };
+    // stop() with its extra methods. Once stopped, the methods that move things do nothing
+    const READ = ["value", "values", "index", "empty", "on"];
+    const ender = (offs, set, more) => { let dead = false; const all = { set, ...more }; for (const k in all) { const f = all[k]; if (typeof f === "function" && !READ.includes(k)) all[k] = (...a) => (dead ? Promise.resolve() : f(...a)); } return Object.assign(() => { if (dead) return; dead = true; offs.forEach(f => f && f()); }, all); };
+    const keys = (map) => (e) => { const f = map[e.key]; if (f && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); f(e); } };
+    const step = (n, i, d) => (i + d + n) % n;
+    // Pointer drag with capture. fn gets { x, y, dx, dy, vx, vy, e }; a press on a control inside is left alone unless all is true
+    const drag = (el, o) => {
+      let d = null; el.style.touchAction = o.touch || "none";
+      const at = (e) => { const t = now(), dt = Math.max(0.001, t - d.t); if (dt > 0.008) { d.vx = lerp(d.vx, (e.clientX - d.px) / dt, 0.6); d.vy = lerp(d.vy, (e.clientY - d.py) / dt, 0.6); d.px = e.clientX; d.py = e.clientY; d.t = t; } return { x: e.clientX, y: e.clientY, dx: e.clientX - d.x, dy: e.clientY - d.y, vx: d.vx, vy: d.vy, e }; };
+      return listen(el, {
+        pointerdown: (e) => { if (e.button || (!o.all && e.target !== el && e.target.closest("button,a,input,select,textarea"))) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, vx: 0, vy: 0, t: now() }; if (o.start && o.start(at(e)) === false) { d = null; return; } try { el.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic pointer cannot be captured */ } },
+        pointermove: (e) => { if (d && e.pointerId === d.id) o.move && o.move(at(e)); },
+        pointerup: (e) => { if (d && e.pointerId === d.id) { const late = now() - d.t > 0.08, g = at(e); if (late) g.vx = g.vy = 0; d = null; o.end && o.end(g); } },
+        pointercancel: (e) => { if (d && e.pointerId === d.id) { const g = at(e); g.vx = g.vy = 0; d = null; o.end && o.end(g); } },
+      });
+    };
+    // Close on Escape or a press outside
+    const dismiss = (inside, close) => { const f = (e) => { if (!inside.some(n => n.contains(e.target))) close(); }, k = (e) => { if (e.key === "Escape") close(); }; document.addEventListener("pointerdown", f); document.addEventListener("keydown", k); return () => { document.removeEventListener("pointerdown", f); document.removeEventListener("keydown", k); }; };
+    const slideKeys = (get, set, lo, hi, st) => keys({ ArrowRight: () => set(get() + st), ArrowUp: () => set(get() + st), ArrowLeft: () => set(get() - st), ArrowDown: () => set(get() - st), PageUp: () => set(get() + st * 10), PageDown: () => set(get() - st * 10), Home: () => set(lo), End: () => set(hi) });
+    const asSlider = (el, lo, hi, label) => { el.setAttribute("role", "slider"); el.setAttribute("aria-valuemin", lo); el.setAttribute("aria-valuemax", hi); if (label) el.setAttribute("aria-label", label); el.tabIndex = 0; };
+    // A loop that rests while its element is off screen, and draws one still frame with reduced motion
+    const quiet = (el, fn, still = 0) => { if (reduced) { fn(still); return () => {}; } let seen = true, io = null; if (typeof IntersectionObserver === "function") { io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }, { rootMargin: "80px" }); io.observe(el); } fn(0); const halt = loopFx(t => { if (seen) fn(t); }); return () => { halt(); io && io.disconnect(); }; };
+
+    // Fold: letters swing open on a hinge, one from the top and the next from the bottom
+    K.foldText = (el, o = {}) => { const { chars } = letters(el); return pass(el, chars, o, o.duration ?? 0.75, (s, u, i) => { const p = EZ.pop(u), up = i % 2; s.style.transformOrigin = up ? "50% 100%" : "50% 0%"; s.style.transform = u >= 1 ? "" : `perspective(5em) rotateX(${((1 - p) * (up ? 95 : -95)).toFixed(1)}deg)`; s.style.opacity = clamp(u * 5).toFixed(3); s.style.filter = u >= 1 ? "" : `brightness(${(0.35 + 0.65 * u).toFixed(3)})`; }); };
+
+    // Cube: every letter is a small box that turns to show the next word
+    K.cubeText = (el, next, o = {}) => {
+      const old = [...text(el)], now1 = [...next], n = Math.max(old.length, now1.length), ok = fresh(el), ax = o.axis === "y", d = o.duration ?? 0.7, sg = o.stagger ?? 0.04; el.textContent = ""; el.dataset.sfText = next; el.setAttribute("aria-label", next); const w = make("span", "display:inline-flex;white-space:pre;", hide(make("span", "display:inline-block;", el)));
+      const cs = Array.from({ length: n }, (_, i) => { const c = make("span", "display:inline-block;position:relative;", w), f = [old[i], now1[i]].map(t => { const s = make("span", "display:inline-block;backface-visibility:hidden;", c, t || ""); const v = s.offsetWidth; s.style.position = "absolute"; s.style.left = "0"; s.style.top = "0"; return { s, v }; }); make("span", "visibility:hidden;display:inline-block;width:0;", c, "H"); return { c, f }; });
+      return run(d + sg * (n - 1), t => { if (!ok()) return; cs.forEach(({ c, f }, i) => { const u = clamp((t - i * sg) / d), p = EZ.back(u) * 0.5 + EZ.inOut(u) * 0.5, a = p * 90; c.style.width = px(lerp(f[0].v, f[1].v, EZ.inOut(u))); f.forEach(({ s, v }, j) => { const g = j ? a - 90 : a, z = ax ? v / 2 : 0; s.style.transform = `perspective(6em) translateZ(${ax ? px(-z) : "-0.6em"}) rotate${ax ? "Y" : "X"}(${deg(ax ? -g : g)}) translateZ(${ax ? px(z) : "0.6em"})`; s.style.opacity = clamp(1.4 - Math.abs(g) / 65).toFixed(3); }); }); }).then(() => { if (ok()) letters(el, next); });
+    };
+    Object.assign(KIT, { make, keep, px, deg, hide, ender, keys, step, drag, dismiss, slideKeys, asSlider, quiet });
+    return {};
+  })();
+
   window.Shaderfield = { version: "2.0.0", textPanel, EFFECTS, ORDER, STYLES, PALETTES, Field, mount, css, motion: { typeIn, curtain, revealWords, springFollow, rise, lineRise, cycleWords, cut, typeLines, countUp, tick, bars, focusCard, pressable, signalBars, tabMorph, maskedScroll, iris, drawFrame, drawLine, stripes, cameraPush, flash, radialReveal, penTrail, underlayReveal, typeSwap, rollWords, solve, lyricFlow, bracketHop, colorIndex, discStack, pop, shock, spectrumRing, shine, typingDots, bracketCursor, glowText, neonType, focusPull, trackIn, clickCursor, scanBeam, wire, glowHub, traceBorder, pickFocus, lockClick, pushThrough, glyphWrite, slamIn, kinetic, splitTone, colorWave, converge, slotRoll, captions, wordTrail, marquee, underlineCycle, pillWords, squareReveal, centerSplit, typewriter, ruleList, strike, odometer, toastStack, dotMorph, coverflow, cardDrift, morph, flipCard, progressButton, liveFeed, faceScan, coinPill, streak, nodeMap, dragSwap, waveform, promptSend, swatches, tilePop, timeline, flickerIn, candles, toggle, stepList, photoFlicker, blinds, columnWipe, blockWipe, doors, beamWipe, markExpand, circleFlood, runway, whip, circleSweep, cameraPath, squeeze, ignite, tiltGlare, cardFan, avatarLift, arrowOpen, digitPop, stateSwap, iconSwap, checkDraw, likeBurst, errorShake, inputDissolve, toast, skeleton, menuMorph, gooeyMenu, confetti, organicShimmer, ease: EZ, play, loop: loopFx, TYPE_MODES: Object.keys(TYPE_MODES) } };
 })();
