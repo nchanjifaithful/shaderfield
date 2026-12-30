@@ -600,11 +600,12 @@ class Component extends DCLogic {
     this.mtSpring = M.springFollow(this.mtSpringDotRef.current, this.mtSpringAreaRef.current);
     this.mtIO = new IntersectionObserver(es => { if (es[0].isIntersecting) { this.tileType(); this.mtIO.disconnect(); } }, { threshold: 0.6 });
     this.mtIO.observe(this.mtTypeRef.current);
-    const h = decodeURIComponent(location.hash.slice(1));
-    if (h && (h === "install" || SF.EFFECTS[h] || MOTION.some(m => m.id === h) || this.demoById(h))) setTimeout(() => this.setView(h), 80);
+    // The address picks the page, on load and whenever it changes
+    this.onHash = () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== this.state.view && (h === "install" || SF.EFFECTS[h] || MOTION.some(m => m.id === h) || this.demoById(h))) this.setView(h); };
+    window.addEventListener("hashchange", this.onHash); setTimeout(this.onHash, 80);
   }
   componentWillUnmount() {
-    clearTimeout(this.waitId); clearTimeout(this.heroTimer); window.removeEventListener("keydown", this.onKey);
+    clearTimeout(this.waitId); clearTimeout(this.heroTimer); window.removeEventListener("keydown", this.onKey); window.removeEventListener("hashchange", this.onHash);
     [this.reveal, this.mtReveal, this.spring, this.mtSpring].forEach(f => f && f());
     this.mtIO && this.mtIO.disconnect();
     [this.hero, this.lab, ...Object.values(this.cards)].forEach(f => f && f.destroy());
