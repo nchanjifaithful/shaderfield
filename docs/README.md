@@ -6,19 +6,19 @@ Every shader, style and motion effect in Shaderfield has its own page with a des
 
 - [Shaders](#shaders) · 31
 - [Styles](#styles) · 12
-- [Motion effects](#motion-effects) · 159
-  - [Text](#text) · 35
+- [Motion effects](#motion-effects) · 168
+  - [Text](#text) · 36
   - [Type effects](#type-effects) · 4
-  - [Interface](#interface) · 65
+  - [Interface](#interface) · 70
   - [Menus](#menus) · 2
   - [Controls](#controls) · 12
   - [Cards](#cards) · 2
   - [Status](#status) · 6
   - [Pointer](#pointer) · 1
   - [Simulations](#simulations) · 1
-  - [Transitions](#transitions) · 25
+  - [Transitions](#transitions) · 27
   - [Picture swaps](#picture-swaps) · 1
-  - [Light](#light) · 5
+  - [Light](#light) · 6
 
 ## Shaders
 
@@ -201,6 +201,7 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Fly Copy](motion/fly-copy.md) | `flyCopy` | Copy a quote and its letters fly into the button. |
 | [Sand Text](motion/sand-text.md) | `sandText` | A question crumbles grain by grain as the time runs out. Answer, and every grain flies back into its letter. |
 | [Helix Text](motion/helix-text.md) | `helixText` | Letters wind around an upright spiral that turns. Drag it to spin it. |
+| [Cycle Words](motion/cycle-words.md) | `cycleWords` | One word after another passes through the same place in a sentence. |
 
 ### Type effects
 
@@ -280,6 +281,11 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Pull to Refresh](motion/pull-refresh.md) | `pullRefresh` | A drop stretches out of the top edge as you pull, snaps off and spins while new things load. |
 | [Code Scan](motion/code-scan.md) | `codeScan` | Corner brackets chase a drifting code, lock on, and the code folds into a link. |
 | [Zip Files](motion/zip-files.md) | `zipFiles` | Fanned files rush together, squash and become one parcel. Press it to let them out. |
+| [Press](motion/press-hold.md) | `press` | Double presses, long presses and presses that repeat while held, by pointer or keyboard. |
+| [Pinch Zoom](motion/pinch-zoom.md) | `pinchZoom` | Zoom, turn and move a picture with two fingers, the wheel, a double tap or the keys. It settles straight and stays inside its frame. |
+| [Sort Board](motion/sort-board.md) | `sortBoard` | Cards move within a grid and between lists, by dragging or with the arrow keys. The others make room. |
+| [Spring](motion/spring-value.md) | `spring` | A number, or a list of them, that chases its goal and keeps its speed when the goal changes. |
+| [Stagger Order](motion/stagger-order.md) | `stagger` | Delays by distance: from the middle, the edges, a corner or one cell of a grid. Any helper with a stagger option takes it. |
 
 ### Menus
 
@@ -364,6 +370,8 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Squeeze](motion/squeeze.md) | `squeeze` | An image between two words pinches down to a sliver and the words close in around it. |
 | [Genie](motion/genie.md) | `genie` | A picture is poured through a funnel into a button, and out again. |
 | [Pixel Relay](motion/pixel-relay.md) | `pixelRelay` | A picture breaks into tiles that hop over to another place and build it again there. |
+| [View Flow](motion/view-flow.md) | `view` | Change the page and let its parts flow from the old place to the new one. A card grows into a page, a thumbnail into a player. |
+| [Arc Move](motion/arc-move.md) | `move` | An element travels by x and y, straight or along an arc. |
 
 ### Picture swaps
 
@@ -380,3 +388,4 @@ All helpers live on `Shaderfield.motion`. One-shot helpers return a `Promise`; c
 | [Border Comet](motion/trace-border.md) | `traceBorder` | A glowing comet races around a border, in one colour or a blend of hues. |
 | [Glass Ignite](motion/ignite.md) | `ignite` | A hollow glass shape blurs in, flares as a sheen sweeps across it, then cools to a thin glowing outline. |
 | [Organic Shimmer](motion/organic-shimmer.md) | `organicShimmer` | A loading surface where soft hues drift and light up the edges as a wide band passes corner to corner. |
+| [Spectrum Ring](motion/spectrum-ring.md) | `spectrumRing` | A soft arc of colour travels around a border over a faint line, with a quiet glow behind it. |
