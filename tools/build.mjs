@@ -3,12 +3,14 @@
 //   index.js                               everything as a module
 //   shaderfield.min.js                     everything as one plain script
 //   catalog.json                           names, descriptions and settings of all of it
+//   *.d.ts                                 TypeScript types
 // node tools/build.mjs --only halo,rise,toast --out mine.js   makes one plain script with just those
 import fs from "node:fs";
 import path from "node:path";
 import { build, transform } from "esbuild";
 import { split } from "./split.mjs";
 import { catalog } from "./catalog.mjs";
+import { readDocs, types } from "./types.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, ".."), DIST = path.join(ROOT, "dist"), TARGET = "es2022";
 const arg = (n) => { const i = process.argv.indexOf("--" + n); return i < 0 ? null : process.argv[i + 1]; };
@@ -71,5 +73,6 @@ if (arg("only")) {
   fs.writeFileSync(path.join(DIST, "index.js"), `${banner}\nconst SHADERFIELD_BASE = new URL("../", import.meta.url).href;\n${full.code}const S = (typeof window !== "undefined" && window.Shaderfield) || {};\nexport const { version, EFFECTS, ORDER, STYLES, PALETTES, Field, mount, scope, css, motion, load, use, textPanel } = S;\nexport default S;\n`);
   fs.writeFileSync(path.join(DIST, "shaderfield.min.js"), `${banner}\n${(await transform(source, { minify: true, target: TARGET, charset: "utf8" })).code}`);
   fs.writeFileSync(path.join(DIST, "catalog.json"), JSON.stringify(info));
+  const t = types(info, readDocs(ROOT)), put = (f, text) => fs.writeFileSync(path.join(DIST, f), text); put("index.d.ts", t.base); put("core.d.ts", 'export * from "./index.js";\nexport { default } from "./index.js";\n'); put("effects/any.d.ts", t.effect); info.helpers.forEach((h) => put(`motion/${h}.d.ts`, t.part(h)));
   console.log(`dist: ${info.effects.length} effects, ${info.helpers.length} helpers, ${fs.readdirSync(path.join(DIST, "shared")).length} shared files`);
 }
