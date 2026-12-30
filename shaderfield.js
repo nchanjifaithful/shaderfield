@@ -3,6 +3,7 @@
  */
 (function () {
   "use strict";
+  if (typeof window === "undefined") return;   // imported on a server: nothing to draw there
   if (window.Shaderfield && window.Shaderfield.Field) return;
   const PALETTES = {
     ion: [[0.231, 0.510, 0.965], [0.659, 0.333, 0.969], [0.133, 0.827, 0.933], [0.957, 0.247, 0.369]],
@@ -2437,7 +2438,9 @@ outColor=vec4(o,1.0);}`;
 
   // ── Controller + shared frame loop ──
   const live = new Set(); let raf = 0;
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null, onCalm = new Set();
+  let reduced = !!calm && calm.matches;
+  if (calm && calm.addEventListener) calm.addEventListener("change", () => { reduced = calm.matches; for (const f of [...onCalm]) f(); });
   // rAF drives frames; a watchdog keeps fields alive where rAF is throttled (hidden or embedded frames)
   let lastTick = 0, watchdog = 0;
   const nextFrame = (f) => { if (!watchdog) watchdog = setInterval(() => { if (performance.now() - lastTick > 120) f(performance.now()); }, 40); return 1; };
@@ -2504,6 +2507,12 @@ outColor=vec4(o,1.0);}`;
     dropVideo() { if (this.video) { this.video.onerror = null; this.video.pause(); this.video.removeAttribute("src"); this.video.load(); this.video = null; } }
     set(k, v) { if (typeof k === "object") Object.assign(this.params, k); else this.params[k] = v; return this; }
     setPalette(p) { if (PALETTES[p]) this.palette = p; return this; }
+    // Let a setting follow something that changes: field.link("scale", "scroll", { from: 0.6, to: 1.6, smooth: 0.2 }). null lets go
+    link(k, src, o = {}) {
+      const L = this.links || (this.links = new Map()), was = L.get(k); if (was) { was.s.off(); L.delete(k); } if (src == null) return this;
+      const p = this.effect.params.find(q => q.key === k) || { min: 0, max: 1 }; L.set(k, { s: signal(src, this.el), a: o.from ?? p.min, b: o.to ?? p.max, lag: o.smooth ?? 0.12, v: null, t: 0 }); return this;
+    }
+    follow() { const t = performance.now() / 1000; for (const [k, l] of this.links) { const g = lerp(l.a, l.b, l.s.get()); l.v = l.v == null || l.lag <= 0 ? g : lerp(l.v, g, 1 - Math.exp(-Math.min(0.1, t - l.t) / l.lag)); l.t = t; this.params[k] = l.v; } }
     get canvas() { return this.r.canvas; }
     size() {
       if (this.fixed) return this.fixed;
@@ -2512,6 +2521,7 @@ outColor=vec4(o,1.0);}`;
     }
     render(t, isLive) {
       if (t != null) this.clock = t;
+      if (this.links) this.follow();
       const [w, h, pr] = this.size(), cv = this.r.canvas;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       const m = this.m; m.z += (m.tz - m.z) * 0.08;
@@ -2553,7 +2563,7 @@ outColor=vec4(o,1.0);}`;
       return new Blob(chunks, { type: mime.split(";")[0] });
     }
     destroy() {
-      live.delete(this); this.srcTok = null; this.dropVideo(); this.io && this.io.disconnect();
+      live.delete(this); this.links && this.links.forEach(l => l.s.off()); this.srcTok = null; this.dropVideo(); this.io && this.io.disconnect();
       if (this.onMove) { this.el.removeEventListener("pointermove", this.onMove); this.el.removeEventListener("pointerleave", this.onLeave); this.el.removeEventListener("pointerdown", this.onDown); }
       this.r.destroy(); this.r.canvas.remove();
     }
@@ -2570,6 +2580,7 @@ outColor=vec4(o,1.0);}`;
         if (this.f) return;
         this.f = mount(this, { effect: this.getAttribute("effect") || "current", palette: this.getAttribute("palette"), params: this.attrParams(), interactive: this.hasAttribute("interactive"), text: this.getAttribute("text") ?? undefined, over: this.getAttribute("over") });
         if (this.getAttribute("src")) this.f.setSource(this.getAttribute("src"));
+        for (const a of this.attributes) if (a.name.startsWith("link-")) { const [src, from, to] = a.value.trim().split(/\s+/); this.f.link(a.name.slice(5), src, { from: from && +from, to: to && +to }); }   // link-scale="scroll 0.6 1.6"
       }
       attrParams() {
         const params = {};
@@ -2607,12 +2618,11 @@ outColor=vec4(o,1.0);}`;
     el.textContent = ""; el.setAttribute("aria-label", text);
     if (mode === "flip") el.style.perspective = "600px";
     const chars = [...text], spans = chars.map(ch => { const s = document.createElement("span"); s.setAttribute("aria-hidden", "true"); s.style.cssText = "display:inline-block;white-space:pre;opacity:0;transform-origin:50% 100%;"; s.textContent = ch; el.appendChild(s); return s; });
-    const [st, dur] = TYPE_MODES[mode], t0 = performance.now() / 1000 + (o.delay || 0), total = chars.length * st + dur + 0.1;
+    const [st, dur] = TYPE_MODES[mode], dl = o.delay || 0, total = dl + chars.length * st + dur + 0.1;
     const tok = el._sfTok = {};
-    return new Promise(res => {
-      const tick = () => {
-        if (el._sfTok !== tok) return res();
-        const T = performance.now() / 1000 - t0;
+    return play(total, now0 => {
+        if (el._sfTok !== tok) return;
+        const T = now0 - dl;
         spans.forEach((s, i) => {
           const ch = chars[i], lt = T - i * st, p = clamp(lt / dur);
           let tf = "", op = p > 0 ? 1 : 0, blur = 0, glyph = ch, col = "", split = mode === "decode" && lt > 0 ? 5 * Math.exp(-lt * 3) : 0;
@@ -2626,9 +2636,6 @@ outColor=vec4(o,1.0);}`;
           s.style.textShadow = split > 0.3 ? `${split.toFixed(1)}px 0 ${A}, ${(-split).toFixed(1)}px 0 ${B}` : "none";
           if (s.textContent !== glyph) s.textContent = glyph;
         });
-        if (T < total) rafFx(tick); else res();
-      };
-      tick();
     });
   }
 
@@ -2642,17 +2649,12 @@ outColor=vec4(o,1.0);}`;
     grid.style.cssText = `position:absolute;inset:0;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);pointer-events:none;z-index:20;`;
     const cells = []; for (let i = 0; i < n; i++) { const c = document.createElement("div"); c.style.cssText = `background:${color};opacity:0;`; grid.appendChild(c); cells.push(c); }
     el.appendChild(grid);
-    const o1 = shuffle(n, seed), o2 = shuffle(n, seed * 7 + 3), step = cover / n, b = cover + fade + hold / 2, r0 = b + hold / 2, t0 = performance.now() / 1000;
+    const o1 = shuffle(n, seed), o2 = shuffle(n, seed * 7 + 3), step = cover / n, b = cover + fade + hold / 2, r0 = b + hold / 2;
     let swapped = false;
-    return new Promise(res => {
-      const tick = () => {
-        const T = performance.now() / 1000 - t0;
+    return play(r0 + cover + fade, T => {
         if (!swapped && T >= b) { swapped = true; o.onSwap && o.onSwap(); }
         for (let i = 0; i < n; i++) { const op = clamp((T - o1[i] * step) / fade) * (1 - clamp((T - r0 - o2[i] * step) / fade)); cells[i].style.opacity = op; cells[i].style.boxShadow = op > 0.99 ? `0 0 0 1px ${color}` : "none"; }
-        if (T < r0 + cover + fade) rafFx(tick); else { grid.remove(); res(); }
-      };
-      tick();
-    });
+    }).then(() => { grid.remove(); });
   }
 
   // Scroll-linked word reveal (Tended HR, Closebook Launch). Wrap words in *stars* to accent them.
@@ -2692,11 +2694,75 @@ outColor=vec4(o,1.0);}`;
 
   // ── More motion helpers ──
   const EZ = { out: oCubic, expo: oExpo, back: oBack, in: (p) => p * p * p, inOut: (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2), smooth: (p) => p * p * (3 - 2 * p), pop: (p) => { p = clamp(p); const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); }, spring: (t) => (t <= 0 ? 0 : 1 - (1 + 18 * t) * Math.exp(-18 * t)) };
-  const now = () => performance.now() / 1000;
   const rel = (el) => { if (getComputedStyle(el).position === "static") el.style.position = "relative"; };
-  const rafFx = (f) => { let done = false; const go = () => { if (done) return; done = true; cancelAnimationFrame(a); clearTimeout(b); f(); }; const a = requestAnimationFrame(go), b = setTimeout(go, 50); };
-  function play(dur, fn) { return new Promise(res => { const t0 = now(); const tick = () => { const t = now() - t0; fn(Math.min(t, dur)); if (t < dur) rafFx(tick); else res(); }; tick(); }); }
-  function loopFx(fn) { let on = true; const t0 = now(); const tick = () => { if (!on) return; fn(now() - t0); rafFx(tick); }; tick(); return () => { on = false; }; }
+  // One frame on the page. The timer keeps things moving where frames are throttled
+  const frame = (f) => { let done = false; const go = () => { if (done) return; done = true; cancelAnimationFrame(a); clearTimeout(b); f(); }; const a = requestAnimationFrame(go), b = setTimeout(go, 50); };
+
+  // ── Clock: every helper runs on a clock of its own, so it can be paused, slowed, scrubbed and reversed ──
+  // CLK is the clock of the effect that is running right now. now(), rafFx(), play() and loopFx() all follow it.
+  let CLK = null, held = 0, line = Promise.resolve();
+  const wall = () => performance.now() / 1000, now = () => (CLK ? CLK.now() : wall());
+  // Work that waits on a promise carries on just after the frame, so the clock stays set for a moment
+  const HOPS = 12, hold = (c) => { const id = ++held; let n = HOPS; CLK = c; const go = () => { if (held !== id) return; if (n--) Promise.resolve().then(go); else CLK = null; }; go(); };
+  const flush = async (c) => { held++; for (let i = 0; i < HOPS; i++) { CLK = c; await null; } CLK = c; };
+  const inside = (c, f, args = []) => { const was = CLK; CLK = c; try { return f(...args); } finally { CLK = was; } };
+  class Clock {
+    constructor() { this.zero = this.at = this.mark = wall(); this.rate = 1; this.paused = false; this.busy = false; this.q = []; this.on = false; this.gen = 0; this.turned = 0; this.end = null; this.over = false; this.snap = null; this.again = null; this.want = null; this.still = false; this.base = null; }
+    now() { return this.paused || this.busy || this.still ? this.at : this.at + (wall() - this.mark) * Math.max(0, this.rate); }
+    sync() { this.at = this.now(); this.mark = wall(); }
+    get time() { return this.now() - this.zero; }
+    // end: when this step is over, or null for work that has to be stepped through (springs, simulations)
+    next(f, end = null) { this.q.push({ f, end }); this.wake(); }
+    wake() { if (this.on || this.paused || this.busy || (!this.q.length && !(this.rate < 0 && this.time > 0)) || this.rate === 0) return; this.on = true; frame(() => this.tick()); }
+    tick() {
+      this.on = false; if (this.paused || this.busy) return;
+      if (this.rate < 0) { const t = Math.max(0, this.time + this.rate * Math.min(0.1, wall() - this.mark)); this.seek(t).then(() => { if (t <= 0) { this.pause(); this.rate = 1; this.home && this.home(); } else this.wake(); }); return; }
+      this.sync(); this.run(); hold(this); this.wake();
+    }
+    // Time stands still while one frame is drawn, so every step of it sees the same moment
+    run() { const l = this.q; this.q = []; this.base = null; this.calm(() => { for (const e of l) { try { inside(this, e.f); } catch (err) { setTimeout(() => { throw err; }); } } }); }
+    calm(f) { this.sync(); this.still = true; try { return f(); } finally { this.still = false; this.mark = wall(); } }
+    turn() { this.turned = this.at; }
+    pause() { this.sync(); this.paused = true; }
+    play() { this.mark = wall(); this.paused = false; if (this.over && this.rate > 0) return this.seek(0).then(() => { this.mark = wall(); this.wake(); }); this.wake(); }
+    // Seeks run one at a time and finish before the next paint. The last one asked for wins
+    seek(t) { t = Math.max(0, t); this.want = t; return (line = line.then(() => (this.want === t ? this.go(t) : null)).catch(e => { setTimeout(() => { throw e; }); })); }
+    async go(t) {
+      if (this.dead) return; this.sync(); const goal = this.zero + t; this.busy = true;
+      if (goal < this.at - 1e-6) {
+        if (!this.again || (goal >= this.turned && !this.over && !this.q.some(e => e.end == null))) { this.at = goal; this.run(); await flush(this); }   // the same steps, drawn at an earlier time
+        else { this.gen++; this.q = []; this.over = false; this.at = this.turned = this.zero; this.snap && this.snap(); this.base = null; inside(this, this.again); await flush(this); }
+      }
+      let last = -1;
+      while (this.at < goal - 1e-6 && this.q.length) {
+        const free = this.q.some(e => e.end == null || e.end === Infinity), stop = Math.min(goal, ...this.q.map(e => (e.end > this.at ? e.end + 1e-6 : Infinity)));
+        this.at = free ? Math.min(stop, this.at + (this.again ? 1 / 60 : Math.max(1 / 60, (goal - this.at) / 240))) : stop; if (this.at <= last) this.at = last + 1e-4; last = this.at; if (last - this.zero > 180) break; this.run(); await flush(this);
+      }
+      if (!this.over && this.at < goal && isFinite(goal)) this.at = goal;
+      CLK = null; this.busy = false; this.want = null; this.mark = wall(); this.wake();
+    }
+    kill() { this.dead = true; this.gen++; this.q = []; }
+  }
+  const rafFx = (f) => (CLK ? CLK.next(f) : frame(f));
+  // fn(t) runs every frame for dur seconds. It only depends on t, so it can also be drawn backwards
+  function play(dur, fn) {
+    const c = CLK; if (c) c.turn();
+    return new Promise(res => { const t0 = c && c.base != null ? c.base : now(); const tick = () => { const t = now() - t0; fn(clamp(t, 0, dur)); if (t < dur) { c ? c.next(tick, t0 + dur) : frame(tick); } else { if (c) { c.turn(); c.base = Math.max(c.base ?? -Infinity, t0 + dur); } res(); } }; tick(); });
+  }
+  function loopFx(fn) { let on = true; const c = CLK, t0 = now(); const tick = () => { if (!on) return; fn(Math.max(0, now() - t0)); c ? c.next(tick, Infinity) : frame(tick); }; tick(); return () => { on = false; }; }
+  const nap = (s) => play(s, () => {});
+  // Delays for a list. order: start · end · center · edges · random. stagger can also be a function (i, n) => seconds
+  const lag = (o, n, st) => {
+    const f = o.stagger; if (typeof f === "function") { const a = Array.from({ length: n }, (_, i) => f(i, n)); return [Math.max(0, ...a) / Math.max(1, n - 1), (i) => a[i]]; }
+    const g = o.order, u = (i) => (n > 1 ? i / (n - 1) : 0), k = g === "end" ? i => 1 - u(i) : g === "center" ? i => Math.abs(u(i) - 0.5) * 2 : g === "edges" ? i => 1 - Math.abs(u(i) - 0.5) * 2 : g === "random" ? i => rnd(i, 11) : null; st = f ?? st;
+    return [st, k ? (i) => k(i) * (n - 1) * st : (i) => i * st];
+  };
+  // A bend between two points: strength is its height as a share of the distance, peak is where it is highest, rotate turns along it
+  const bow = (x0, y0, x1, y1, a) => {
+    if (!a) return (p) => [lerp(x0, x1, p), lerp(y0, y1, p), 0]; a = typeof a === "object" ? a : { strength: a === true ? 0.4 : +a };
+    const dx = x1 - x0, dy = y1 - y0, k = a.peak ?? 0.5, side = a.direction === "cw" ? -1 : a.direction === "ccw" ? 1 : (Math.abs(dx) >= Math.abs(dy) ? dx : dy) < 0 ? 1 : -1, h = (a.strength ?? 0.4) * 2 * -side, cx = x0 + dx * k + dy * h, cy = y0 + dy * k - dx * h, turn = a.rotate === true ? 1 : +a.rotate || 0, B = (p, u, v, w) => (1 - p) * (1 - p) * u + 2 * (1 - p) * p * v + p * p * w, A = (p) => Math.atan2(2 * (1 - p) * (cy - y0) + 2 * p * (y1 - cy), 2 * (1 - p) * (cx - x0) + 2 * p * (x1 - cx)) * 180 / Math.PI, a0 = A(0);
+    return (p) => [B(p, x0, cx, x1), B(p, y0, cy, y1), turn * (A(clamp(p)) - a0) * Math.sin(clamp(p) * Math.PI)];
+  };
   function masked(el, by) {
     const text = el.dataset.sfText || el.textContent.trim(); el.dataset.sfText = text; el.setAttribute("aria-label", text); el.textContent = "";
     el.style.display = "flex"; el.style.flexWrap = "wrap"; if (by === "word") el.style.columnGap = "0.26em";
@@ -2707,16 +2773,16 @@ outColor=vec4(o,1.0);}`;
   }
   // Letter / word rise through a mask (Gloww, Blastlabs, Closebook, Dev Agency, Orfa Agents)
   function rise(el, o = {}) {
-    const by = o.by || "char", parts = masked(el, by), st = o.stagger ?? (by === "word" ? 0.07 : 0.045), d = o.duration ?? (by === "word" ? 0.6 : 1.1), ez = EZ[o.ease || (by === "word" ? "out" : "expo")], out = !!o.out, dl = o.delay || 0;
+    const by = o.by || "char", parts = masked(el, by), [st, lg] = lag(o, parts.length, by === "word" ? 0.07 : 0.045), d = o.duration ?? (by === "word" ? 0.6 : 1.1), ez = EZ[o.ease || (by === "word" ? "out" : "expo")], out = !!o.out, dl = o.delay || 0;
     parts.forEach(p => (p.style.transform = `translateY(${out ? 0 : 115}%)`));
-    return play(dl + parts.length * st + d, t => parts.forEach((p, i) => { const k = ez(clamp((t - dl - i * st) / d)); p.style.transform = `translateY(${out ? -k * 115 : (1 - k) * 115}%)`; }));
+    return play(dl + parts.length * st + d, t => parts.forEach((p, i) => { const k = ez(clamp((t - dl - lg(i)) / d)); p.style.transform = `translateY(${out ? -k * 115 : (1 - k) * 115}%)`; }));
   }
   // Line-by-line masked heading with exit (App Features, Desktop Features)
   function lineRise(el, o = {}) {
     const lines = el._sfLines || (el._sfLines = [...el.children]);
     lines.forEach(k => { if (!k._sfMask) { const m = document.createElement("div"); m.style.cssText = "overflow:hidden;padding-bottom:0.08em;"; k.parentNode.insertBefore(m, k); m.appendChild(k); k._sfMask = m; } });
-    const out = !!o.out, st = out ? 0.04 : o.stagger ?? 0.08, d = out ? 0.45 : o.duration ?? 0.9;
-    return play(lines.length * st + d, t => lines.forEach((k, i) => { const p = clamp((t - i * st) / d); k.style.transform = `translateY(${out ? -Math.pow(p, 3) * 112 : (1 - oCubic(p)) * 112}%)`; }));
+    const out = !!o.out, [st, lg] = lag(out ? { order: o.order } : o, lines.length, out ? 0.04 : 0.08), d = out ? 0.45 : o.duration ?? 0.9;
+    return play(lines.length * st + d, t => lines.forEach((k, i) => { const p = clamp((t - lg(i)) / d); k.style.transform = `translateY(${out ? -Math.pow(p, 3) * 112 : (1 - oCubic(p)) * 112}%)`; }));
   }
   // Words swapping in one slot (Blastlabs Flow)
   function cycleWords(el, words, o = {}) {
@@ -2752,9 +2818,9 @@ outColor=vec4(o,1.0);}`;
   }
   // Staggered progress bars (Tended HR, Orfa Agents)
   function bars(el, o = {}) {
-    const v = o.values || [1, 1, 1, 1], h = o.height || 8, st = o.stagger ?? 0.28; el.innerHTML = ""; el.style.display = "grid"; el.style.gridTemplateColumns = o.columns || `repeat(${v.length},1fr)`; el.style.gap = (o.gap ?? 8) + "px";
+    const v = o.values || [1, 1, 1, 1], h = o.height || 8, [st, lg] = lag(o, v.length, 0.28); el.innerHTML = ""; el.style.display = "grid"; el.style.gridTemplateColumns = o.columns || `repeat(${v.length},1fr)`; el.style.gap = (o.gap ?? 8) + "px";
     const fills = v.map(() => { const tr = document.createElement("div"); tr.style.cssText = `height:${h}px;border-radius:${h / 2}px;background:${o.track || "rgba(242,242,244,0.1)"};overflow:hidden`; const f = document.createElement("div"); f.style.cssText = `height:100%;width:0;border-radius:${h / 2}px;background:${o.color || "#f2f2f4"}`; tr.appendChild(f); el.appendChild(tr); return f; });
-    return play(v.length * st + 0.5, t => fills.forEach((f, j) => { f.style.width = oExpo(clamp((t - j * st) / 0.5)) * v[j] * 100 + "%"; }));
+    return play(v.length * st + 0.5, t => fills.forEach((f, j) => { f.style.width = oExpo(clamp((t - lg(j)) / 0.5)) * v[j] * 100 + "%"; }));
   }
   // Hover focus: back-eased corner brackets, masked dot grid, cursor spotlight (Orfa Agents)
   function focusCard(el, o = {}) {
@@ -2844,7 +2910,7 @@ outColor=vec4(o,1.0);}`;
     const vp = world.parentElement.getBoundingClientRect(), wr = world.getBoundingClientRect(), r = target.getBoundingClientRect();
     const cx = r.left + r.width / 2 - wr.left, cy = r.top + r.height / 2 - wr.top, sw = vp.width / 2 - (wr.left - vp.left), sh = vp.height / 2 - (wr.top - vp.top);
     const apply = k => { const zp = (k - 1) / (k1 - 1), fx = sw + (cx - sw) * zp, fy = sh + (cy - sh) * zp; world.style.transform = `translate(${sw - fx * k}px,${sh - fy * k}px) scale(${k})`; };
-    return play(d, t => apply(1 + (k1 - 1) * EZ.inOut(t / d))).then(() => o.back ? new Promise(r2 => setTimeout(r2, (o.hold ?? 0.8) * 1000)).then(() => play(d, t => apply(k1 - (k1 - 1) * EZ.inOut(t / d)))) : null);
+    return play(d, t => apply(1 + (k1 - 1) * EZ.inOut(t / d))).then(() => o.back ? nap(o.hold ?? 0.8).then(() => play(d, t => apply(k1 - (k1 - 1) * EZ.inOut(t / d)))) : null);
   }
   // Light flash: the whole frame snaps to light on the hit, then falls off fast (Blastlabs Flow)
   function flash(el, o = {}) {
@@ -3029,12 +3095,12 @@ outColor=vec4(o,1.0);}`;
   // Per-letter pop: rise, overshoot scale and de-blur; out flies them up and away (Product Video)
   function pop(el, o = {}) {
     const by = o.by || "char", text = el.dataset.sfText || el.textContent.trim(); el.dataset.sfText = text; el.setAttribute("aria-label", text); el.textContent = "";
-    const parts = by === "word" ? text.split(" ") : [...text], st = o.stagger ?? (by === "word" ? 0.08 : 0.04), d = o.duration ?? 0.45, lift = o.lift ?? 0.5, px = o.blur ?? 16, s0 = o.from ?? 0.6, out = !!o.out;
+    const parts = by === "word" ? text.split(" ") : [...text], [st, lg] = lag(o, parts.length, by === "word" ? 0.08 : 0.04), d = o.duration ?? 0.45, lift = o.lift ?? 0.5, px = o.blur ?? 16, s0 = o.from ?? 0.6, out = !!o.out;
     const sp = parts.map((p, i) => { const s = document.createElement("span"); s.setAttribute("aria-hidden", "true"); s.style.cssText = "display:inline-block;white-space:pre;"; s.textContent = by === "word" && i < parts.length - 1 ? p + " " : p; el.appendChild(s); return s; });
     const fs = parseFloat(getComputedStyle(el).fontSize) || 16;
     return play(parts.length * st + d + 0.4, t => sp.forEach((s, i) => {
-      let op, dy, sc; if (!out) { const a = clamp((t - i * st) / d), e = ob21(a), f = oExpo(a); op = f; dy = (1 - e) * lift * fs; sc = lerp(s0, 1, e); }
-      else { const q = exIn((t - i * st * 0.6) / 0.35); op = 1 - q; dy = -q * lift * fs; sc = 1 + q * 0.2; }
+      let op, dy, sc; if (!out) { const a = clamp((t - lg(i)) / d), e = ob21(a), f = oExpo(a); op = f; dy = (1 - e) * lift * fs; sc = lerp(s0, 1, e); }
+      else { const q = exIn((t - lg(i) * 0.6) / 0.35); op = 1 - q; dy = -q * lift * fs; sc = 1 + q * 0.2; }
       s.style.opacity = op; s.style.filter = op > 0.995 ? "none" : `blur(${((1 - op) * px).toFixed(2)}px)`; s.style.transform = `translateY(${dy.toFixed(1)}px) scale(${sc.toFixed(3)})`; }));
   }
   // Expanding shock ring from a point (Product Video)
@@ -3147,9 +3213,9 @@ outColor=vec4(o,1.0);}`;
   // Track in: a tagline arrives wide and soft, then tightens its letter spacing as it sharpens
   function trackIn(el, o = {}) {
     const from = o.from ?? 0.32, to = o.to ?? 0.02, d = o.duration ?? 0.8, dl = o.delay || 0, px = o.blur ?? 4;
-    if (o.by === "char") { const ch = el._sfChars && el._sfChars[0] && el.contains(el._sfChars[0]) ? el._sfChars : (el._sfChars = splitChars(el, true)), st = o.stagger ?? 0.11, dd = o.duration ?? 1.1, rs = o.rise ?? 0.22, bl = o.blur ?? 14, span = dd + ch.length * st;
+    if (o.by === "char") { const ch = el._sfChars && el._sfChars[0] && el.contains(el._sfChars[0]) ? el._sfChars : (el._sfChars = splitChars(el, true)), [st, lg] = lag(o, ch.length, 0.11), dd = o.duration ?? 1.1, rs = o.rise ?? 0.22, bl = o.blur ?? 14, span = dd + ch.length * st;
       el.style.opacity = 1; el.style.filter = "none";
-      return play(dl + span, t => { el.style.letterSpacing = lerp(from, to, q4((t - dl) / (span * 1.6))).toFixed(4) + "em"; ch.forEach((s, i) => { const k = EZ.inOut(clamp((t - dl - i * st) / dd));
+      return play(dl + span, t => { el.style.letterSpacing = lerp(from, to, q4((t - dl) / (span * 1.6))).toFixed(4) + "em"; ch.forEach((s, i) => { const k = EZ.inOut(clamp((t - dl - lg(i)) / dd));
         s.style.opacity = k.toFixed(3); s.style.filter = k > 0.995 ? "none" : `blur(${((1 - k) * bl).toFixed(2)}px)`; s.style.transform = `translateY(${((1 - k) * rs).toFixed(3)}em)`; }); }); }
     return play(dl + d, t => { const k = q4((t - dl) / d); el.style.letterSpacing = lerp(from, to, k).toFixed(4) + "em"; el.style.opacity = k.toFixed(3); el.style.filter = k > 0.995 ? "none" : `blur(${((1 - k) * px).toFixed(2)}px)`; });
   }
@@ -3329,9 +3395,9 @@ outColor=vec4(o,1.0);}`;
   }
   // Colour wave: letters (or words) rise out of a blur in an accent colour, then settle into the text colour (Vaulton, Invois App)
   function colorWave(el, o = {}) {
-    const by = o.by || "char", B = o.to || getComputedStyle(el).color, parts = by === "word" ? splitWords(el) : splitChars(el, true), st = o.stagger ?? (by === "word" ? 0.075 : 0.03), d = o.duration ?? (by === "word" ? 0.3 : 0.55);
+    const by = o.by || "char", B = o.to || getComputedStyle(el).color, parts = by === "word" ? splitWords(el) : splitChars(el, true), [st, lg] = lag(o, parts.length, by === "word" ? 0.075 : 0.03), d = o.duration ?? (by === "word" ? 0.3 : 0.55);
     const A = o.from || "#6e9bff", dl = o.delay || 0, fs = fsOf(el), rs = o.rise ?? (by === "word" ? 0.32 : 0.28), bl = o.blur ?? (by === "word" ? 0 : 12);
-    return play(dl + parts.length * st + d * 2.2, t => parts.forEach((s, i) => { const a = dl + i * st, p = oExpo(clamp((t - a) / d)), k = clamp((t - a - d * 0.4) / (d * 1.6));
+    return play(dl + parts.length * st + d * 2.2, t => parts.forEach((s, i) => { const a = dl + lg(i), p = oExpo(clamp((t - a) / d)), k = clamp((t - a - d * 0.4) / (d * 1.6));
       s.style.opacity = p.toFixed(3); s.style.color = k >= 1 ? "" : `color-mix(in srgb, ${B} ${Math.round(k * 100)}%, ${A})`; s.style.filter = bl ? blurPx(p, bl) : "none";
       s.style.transform = `translateY(${((1 - p) * rs * fs).toFixed(1)}px)` + (by === "word" ? ` scale(${(0.92 + 0.08 * p).toFixed(3)})` : ""); }));
   }
@@ -3372,9 +3438,9 @@ outColor=vec4(o,1.0);}`;
   }
   // Marquee light: an oversized line drifts sideways while its letters brighten one after another (Gridd, Vaulton)
   function marquee(el, o = {}) {
-    const ch = splitChars(el, true), d = o.duration ?? 1.6, dist = o.distance ?? -0.4, dim = o.dim ?? 0.18, st = o.stagger ?? 0.07, dl = o.delay || 0, W = el.offsetWidth;
+    const ch = splitChars(el, true), d = o.duration ?? 1.6, dist = o.distance ?? -0.4, dim = o.dim ?? 0.18, [st, lg] = lag(o, ch.length, 0.07), dl = o.delay || 0, W = el.offsetWidth;
     return play(dl + Math.max(d, ch.length * st + 0.25), t => { const u = t - dl; el.style.transform = `translateX(${(clamp(u / d) * dist * W).toFixed(1)}px)`;
-      ch.forEach((s, k) => (s.style.opacity = (dim + (1 - dim) * clamp((u - 0.05 - k * st) / 0.2)).toFixed(3))); });
+      ch.forEach((s, k) => (s.style.opacity = (dim + (1 - dim) * clamp((u - 0.05 - lg(k)) / 0.2)).toFixed(3))); });
   }
   // Underline cycle: value words take turns; each one's underline draws in, then retracts to the right as it leaves (Oncheck)
   function underlineCycle(el, words, o = {}) {
@@ -3391,10 +3457,10 @@ outColor=vec4(o,1.0);}`;
   function pillWords(el, o = {}) {
     const text = el.dataset.sfText || el.textContent.trim(); el.dataset.sfText = text; el.setAttribute("aria-label", text); el.textContent = "";
     Object.assign(el.style, { display: "inline-flex", alignItems: "baseline", whiteSpace: "nowrap", borderRadius: "999px", padding: el.style.padding || "0.35em 0.8em", border: el.style.border || `2px solid ${o.color || "currentColor"}` });
-    const st = o.stagger ?? 0.35, dl = o.delay || 0, ws = text.split(/\s+/).map((w, i, a) => { const m = document.createElement("span"), s = document.createElement("span"); m.setAttribute("aria-hidden", "true"); m.style.cssText = "display:inline-block;overflow:hidden;vertical-align:bottom;"; s.style.cssText = "display:inline-block;white-space:pre;"; s.textContent = w + (i < a.length - 1 ? " " : ""); m.appendChild(s); el.appendChild(m); return [m, s]; });
-    const W = ws.map(([, s]) => s.offsetWidth + 1);
+    const dl = o.delay || 0, ws = text.split(/\s+/).map((w, i, a) => { const m = document.createElement("span"), s = document.createElement("span"); m.setAttribute("aria-hidden", "true"); m.style.cssText = "display:inline-block;overflow:hidden;vertical-align:bottom;"; s.style.cssText = "display:inline-block;white-space:pre;"; s.textContent = w + (i < a.length - 1 ? " " : ""); m.appendChild(s); el.appendChild(m); return [m, s]; });
+    const W = ws.map(([, s]) => s.offsetWidth + 1), [st, lg] = lag(o, ws.length, 0.35);
     return play(dl + 0.3 + ws.length * st + 0.3, t => { const u = t - dl, pp = oExpo(clamp(u / 0.25)); el.style.opacity = pp.toFixed(3); el.style.transform = `scale(${lerp(0.8, 1, pp).toFixed(3)})`;
-      ws.forEach(([m, s], i) => { const p = oExpo(clamp((u - 0.05 - i * st) / 0.3)); m.style.maxWidth = (p * W[i]).toFixed(1) + "px"; s.style.opacity = p.toFixed(3); s.style.filter = blurPx(p, 6); s.style.transform = `translateY(${((1 - p) * 0.3).toFixed(3)}em)`; }); });
+      ws.forEach(([m, s], i) => { const p = oExpo(clamp((u - 0.05 - lg(i)) / 0.3)); m.style.maxWidth = (p * W[i]).toFixed(1) + "px"; s.style.opacity = p.toFixed(3); s.style.filter = blurPx(p, 6); s.style.transform = `translateY(${((1 - p) * 0.3).toFixed(3)}em)`; }); });
   }
   // Square reveal: a solid square pops in at the right and slides left, unmasking the title behind it (Corporate Presentation)
   function squareReveal(el, o = {}) {
@@ -3422,9 +3488,9 @@ outColor=vec4(o,1.0);}`;
   }
   // Rule list: rows rise out of a blur while a hairline draws under each one (Oncheck Brand Book)
   function ruleList(el, o = {}) {
-    el.querySelectorAll("[data-sf-rule]").forEach(n => n.remove()); const rows = [...el.children], st = o.stagger ?? 0.14, dl = o.delay || 0, col = o.color || "currentColor";
+    el.querySelectorAll("[data-sf-rule]").forEach(n => n.remove()); const rows = [...el.children], [st, lg] = lag(o, rows.length, 0.14), dl = o.delay || 0, col = o.color || "currentColor";
     const rules = rows.map(r => { rel(r); const h = document.createElement("div"); h.dataset.sfRule = ""; h.setAttribute("aria-hidden", "true"); h.style.cssText = `position:absolute;left:0;right:0;bottom:0;height:1px;background:${col};opacity:${o.opacity ?? 0.35};transform-origin:0 50%;transform:scaleX(0);pointer-events:none;`; r.appendChild(h); return h; });
-    return play(dl + rows.length * st + 0.9, t => rows.forEach((r, i) => { const a = dl + i * st, p = EZ.inOut(clamp((t - a) / 0.7)), q = EZ.inOut(clamp((t - a - 0.1) / 0.8));
+    return play(dl + rows.length * st + 0.9, t => rows.forEach((r, i) => { const a = dl + lg(i), p = EZ.inOut(clamp((t - a) / 0.7)), q = EZ.inOut(clamp((t - a - 0.1) / 0.8));
       r.style.opacity = p.toFixed(3); r.style.filter = blurPx(p, 6); r.style.transform = `translateY(${((1 - p) * 10).toFixed(1)}px)`; rules[i].style.transform = `scaleX(${q.toFixed(4)})`; }));
   }
   // Strike: a line draws across the element, straight through or as a diagonal cross-out (Oncheck Brand Book)
@@ -3491,7 +3557,8 @@ outColor=vec4(o,1.0);}`;
     const b = tr ? { x: (tr.left - pr.left) / sc - par.clientLeft, y: (tr.top - pr.top) / sc - par.clientTop, w: tr.width / sc, h: tr.height / sc } : target;
     const r0 = parseFloat(getComputedStyle(el).borderRadius) || 0, r1 = o.radius ?? (tr ? parseFloat(getComputedStyle(target).borderRadius) || r0 : r0), d = o.duration ?? 0.6, dl = o.delay || 0;
     Object.assign(el.style, { position: "absolute", boxSizing: "border-box", margin: "0" });
-    return play(dl + d, t => { const k = EZ.inOut(clamp((t - dl) / d)); Object.assign(el.style, { left: lerp(a.x, b.x, k) + "px", top: lerp(a.y, b.y, k) + "px", width: lerp(a.w, b.w, k) + "px", height: lerp(a.h, b.h, k) + "px", borderRadius: lerp(r0, r1, k) + "px" }); });
+    const way = bow(a.x, a.y, b.x, b.y, o.arc), tf = el.style.transform;
+    return play(dl + d, t => { const k = EZ.inOut(clamp((t - dl) / d)), [x, y, q] = way(k); if (q || el.style.transform !== tf) el.style.transform = `${tf} rotate(${q.toFixed(2)}deg)`; Object.assign(el.style, { left: x + "px", top: y + "px", width: lerp(a.w, b.w, k) + "px", height: lerp(a.h, b.h, k) + "px", borderRadius: lerp(r0, r1, k) + "px" }); });
   }
   // Card flip: the card turns edge-on and comes back showing its other face (Vaulton)
   function flipCard(el, o = {}) {
@@ -3791,7 +3858,7 @@ outColor=vec4(o,1.0);}`;
       if (!on) { on = true; last = now(); rafFx(step); } return new Promise(r => waiting.push(r)); }, at(g) { g.forEach((a, i) => { if (a != null) { goal[i] = x[i] = a; v[i] = 0; } }); if (!dead) apply(x); }, push(g) { g.forEach((a, i) => { v[i] += a || 0; }); if (!on && !dead && !reduced) { on = true; last = now(); rafFx(step); } },
       stop() { dead = true; waiting.forEach(f => f()); waiting = []; } };
   }
-  const listen = (el, map) => { for (const k in map) el.addEventListener(k, map[k]); return () => { for (const k in map) el.removeEventListener(k, map[k]); }; };
+  const listen = (el, map) => { const c = CLK, m = {}; for (const k in map) { m[k] = c ? (e) => inside(c, map[k], [e]) : map[k]; el.addEventListener(k, m[k]); } return () => { for (const k in m) el.removeEventListener(k, m[k]); }; };
 
   // Tilt glare: a card leans away from the pointer on a spring while a soft glare tracks it and the shadow slides the other way
   function tiltGlare(el, o = {}) {
@@ -3937,7 +4004,7 @@ outColor=vec4(o,1.0);}`;
     const put = (y, s, a) => { st.transform = `translateY(${y.toFixed(1)}px) scale(${s.toFixed(4)})`; st.opacity = a.toFixed(3); st.filter = blurPx(a, bl); st.visibility = a < 0.005 ? "hidden" : ""; };
     const leave = () => run(to, t => { if (!live()) return; const p = EZ.in(t / to); put(dist * 0.45 * p, 1 - 0.06 * p, 1 - p); });
     if (o.out) return leave();
-    return run(ti, t => { if (!live()) return; const u = t / ti, p = EZ.pop(u); put((1 - p) * dist, 0.9 + 0.1 * p, clamp(u * 2.2)); }).then(() => (o.hold === false ? null : new Promise(r => setTimeout(r, (o.hold ?? 2.4) * 1000)).then(() => (live() ? leave() : null))));
+    return run(ti, t => { if (!live()) return; const u = t / ti, p = EZ.pop(u); put((1 - p) * dist, 0.9 + 0.1 * p, clamp(u * 2.2)); }).then(() => (o.hold === false ? null : nap(o.hold ?? 2.4).then(() => (live() ? leave() : null))));
   }
 
   // Skeleton: placeholder bones are measured from the real content, shimmer while it loads, then cross-fade into it through a blur
@@ -4036,20 +4103,111 @@ outColor=vec4(o,1.0);}`;
     const slideKeys = (get, set, lo, hi, st) => keys({ ArrowRight: () => set(get() + st), ArrowUp: () => set(get() + st), ArrowLeft: () => set(get() - st), ArrowDown: () => set(get() - st), PageUp: () => set(get() + st * 10), PageDown: () => set(get() - st * 10), Home: () => set(lo), End: () => set(hi) });
     const asSlider = (el, lo, hi, label) => { el.setAttribute("role", "slider"); el.setAttribute("aria-valuemin", lo); el.setAttribute("aria-valuemax", hi); if (label) el.setAttribute("aria-label", label); el.tabIndex = 0; };
     // A loop that rests while its element is off screen, and draws one still frame with reduced motion
-    const quiet = (el, fn, still = 0) => { if (reduced) { fn(still); return () => {}; } let seen = true, io = null; if (typeof IntersectionObserver === "function") { io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }, { rootMargin: "80px" }); io.observe(el); } fn(0); const halt = loopFx(t => { if (seen) fn(t); }); return () => { halt(); io && io.disconnect(); }; };
-
-    // Fold: letters swing open on a hinge, one from the top and the next from the bottom
-    K.foldText = (el, o = {}) => { const { chars } = letters(el); return pass(el, chars, o, o.duration ?? 0.75, (s, u, i) => { const p = EZ.pop(u), up = i % 2; s.style.transformOrigin = up ? "50% 100%" : "50% 0%"; s.style.transform = u >= 1 ? "" : `perspective(5em) rotateX(${((1 - p) * (up ? 95 : -95)).toFixed(1)}deg)`; s.style.opacity = clamp(u * 5).toFixed(3); s.style.filter = u >= 1 ? "" : `brightness(${(0.35 + 0.65 * u).toFixed(3)})`; }); };
-
-    // Cube: every letter is a small box that turns to show the next word
-    K.cubeText = (el, next, o = {}) => {
-      const old = [...text(el)], now1 = [...next], n = Math.max(old.length, now1.length), ok = fresh(el), ax = o.axis === "y", d = o.duration ?? 0.7, sg = o.stagger ?? 0.04; el.textContent = ""; el.dataset.sfText = next; el.setAttribute("aria-label", next); const w = make("span", "display:inline-flex;white-space:pre;", hide(make("span", "display:inline-block;", el)));
-      const cs = Array.from({ length: n }, (_, i) => { const c = make("span", "display:inline-block;position:relative;", w), f = [old[i], now1[i]].map(t => { const s = make("span", "display:inline-block;backface-visibility:hidden;", c, t || ""); const v = s.offsetWidth; s.style.position = "absolute"; s.style.left = "0"; s.style.top = "0"; return { s, v }; }); make("span", "visibility:hidden;display:inline-block;width:0;", c, "H"); return { c, f }; });
-      return run(d + sg * (n - 1), t => { if (!ok()) return; cs.forEach(({ c, f }, i) => { const u = clamp((t - i * sg) / d), p = EZ.back(u) * 0.5 + EZ.inOut(u) * 0.5, a = p * 90; c.style.width = px(lerp(f[0].v, f[1].v, EZ.inOut(u))); f.forEach(({ s, v }, j) => { const g = j ? a - 90 : a, z = ax ? v / 2 : 0; s.style.transform = `perspective(6em) translateZ(${ax ? px(-z) : "-0.6em"}) rotate${ax ? "Y" : "X"}(${deg(ax ? -g : g)}) translateZ(${ax ? px(z) : "0.6em"})`; s.style.opacity = clamp(1.4 - Math.abs(g) / 65).toFixed(3); }); }); }).then(() => { if (ok()) letters(el, next); });
+    const quiet = (el, fn, still = 0) => {
+      let seen = true, io = null, halt = null; const c = CLK;
+      const set = () => inside(c, () => { if (halt) { halt(); halt = null; } if (reduced) fn(still); else { fn(0); halt = loopFx(t => { if (seen) fn(t); }); } });
+      if (typeof IntersectionObserver === "function") { io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }, { rootMargin: "80px" }); io.observe(el); }
+      set(); onCalm.add(set); return () => { onCalm.delete(set); halt && halt(); io && io.disconnect(); };
     };
     Object.assign(KIT, { make, keep, px, deg, hide, ender, keys, step, drag, dismiss, slideKeys, asSlider, quiet });
     return {};
   })();
 
-  window.Shaderfield = { version: "2.0.0", textPanel, EFFECTS, ORDER, STYLES, PALETTES, Field, mount, css, motion: { typeIn, curtain, revealWords, springFollow, rise, lineRise, cycleWords, cut, typeLines, countUp, tick, bars, focusCard, pressable, signalBars, tabMorph, maskedScroll, iris, drawFrame, drawLine, stripes, cameraPush, flash, radialReveal, penTrail, underlayReveal, typeSwap, rollWords, solve, lyricFlow, bracketHop, colorIndex, discStack, pop, shock, spectrumRing, shine, typingDots, bracketCursor, glowText, neonType, focusPull, trackIn, clickCursor, scanBeam, wire, glowHub, traceBorder, pickFocus, lockClick, pushThrough, glyphWrite, slamIn, kinetic, splitTone, colorWave, converge, slotRoll, captions, wordTrail, marquee, underlineCycle, pillWords, squareReveal, centerSplit, typewriter, ruleList, strike, odometer, toastStack, dotMorph, coverflow, cardDrift, morph, flipCard, progressButton, liveFeed, faceScan, coinPill, streak, nodeMap, dragSwap, waveform, promptSend, swatches, tilePop, timeline, flickerIn, candles, toggle, stepList, photoFlicker, blinds, columnWipe, blockWipe, doors, beamWipe, markExpand, circleFlood, runway, whip, circleSweep, cameraPath, squeeze, ignite, tiltGlare, cardFan, avatarLift, arrowOpen, digitPop, stateSwap, iconSwap, checkDraw, likeBurst, errorShake, inputDissolve, toast, skeleton, menuMorph, gooeyMenu, confetti, organicShimmer, ease: EZ, play, loop: loopFx, TYPE_MODES: Object.keys(TYPE_MODES) } };
+  // ── Building blocks: playback, scopes, springs, signals and view changes ──
+  const isEl = (x) => !!x && x.nodeType === 1, isPlain = (x) => !!x && Object.getPrototypeOf(x) === Object.prototype;
+  const all = (q, root = document) => (!q ? [] : typeof q === "string" ? [...root.querySelectorAll(q)] : isEl(q) ? [q] : [...q]);
+  // Remembers how elements look now and returns a function that puts them back. Very large parts of a page are left out
+  const shot = (args) => {
+    const roots = args.flatMap(a => (isEl(a) ? [a] : Array.isArray(a) || (typeof NodeList !== "undefined" && a instanceof NodeList) || (typeof HTMLCollection !== "undefined" && a instanceof HTMLCollection) ? [...a].filter(isEl) : []));
+    const list = [], mine = (n) => Object.keys(n).filter(k => k.startsWith("_sf")), walk = (n) => { if (list.length > 4000) return false; const el = n.nodeType === 1; list.push({ n, at: el && [...n.attributes].map(a => [a.name, a.value]), kids: el && [...n.childNodes], data: el ? null : n.nodeValue, own: mine(n).map(k => [k, n[k]]), v: el && /^(INPUT|TEXTAREA)$/.test(n.tagName) ? n.value : null }); return !el || [...n.childNodes].every(walk); };
+    if (!roots.filter(r => !roots.some(o => o !== r && o.contains(r))).every(walk)) return null;
+    return () => list.forEach(({ n, at, kids, data, own, v }) => {
+      mine(n).forEach(k => { delete n[k]; }); own.forEach(([k, x]) => { n[k] = x; });
+      if (!at) { if (n.nodeValue !== data) n.nodeValue = data; return; }
+      const keep = new Map(at); [...n.attributes].forEach(a => { if (!keep.has(a.name)) n.removeAttribute(a.name); }); keep.forEach((x, k) => { if (n.getAttribute(k) !== x) n.setAttribute(k, x); });
+      if (kids.length !== n.childNodes.length || kids.some((k, i) => n.childNodes[i] !== k)) n.replaceChildren(...kids);
+      if (v != null && n.value !== v) n.value = v;
+    });
+  };
+  // A spring can be set by how long it seems to take and how much it bounces, instead of frequency and damping
+  const feel = (o) => (o && (o.visualDuration != null || o.bounce != null) ? { ...o, frequency: o.visualDuration != null ? 2 * Math.PI / (1.2 * Math.max(0.05, o.visualDuration)) : o.frequency, damping: o.bounce != null ? clamp(1 - o.bounce, 0.08, 1) : o.damping ?? 1 } : o);
+
+  // A number that changes: "scroll" (the element passing through the view), "page", "pointer-x", "pointer-y", a function,
+  // a spring, an <audio> or <video>, or an AnalyserNode. Returns { get, off }, get() is usually 0 to 1
+  const EARS = new WeakMap();
+  const signal = (src, el) => {
+    if (typeof src === "function") return { get: () => +src() || 0, off() {} };
+    if (src === "scroll") return { get: () => { const r = el.getBoundingClientRect(); return clamp((innerHeight - r.top) / (innerHeight + r.height || 1)); }, off() {} };
+    if (src === "page") return { get: () => { const d = document.scrollingElement; return clamp(d.scrollTop / Math.max(1, d.scrollHeight - d.clientHeight)); }, off() {} };
+    if (src === "pointer-x" || src === "pointer-y") { let v = 0.5; const x = src === "pointer-x"; return { get: () => v, off: listen(window, { pointermove: (e) => { const r = el.getBoundingClientRect(); v = clamp(x ? (e.clientX - r.left) / (r.width || 1) : (e.clientY - r.top) / (r.height || 1)); } }) }; }
+    if (src && typeof src === "object" && "value" in src && !isEl(src)) return { get: () => { const v = typeof src.value === "function" ? src.value() : src.value; return +(Array.isArray(v) ? v[0] : v) || 0; }, off() {} };
+    let node = src; if (isEl(src)) { node = EARS.get(src); if (!node) { const ctx = signal.ctx = signal.ctx || new (window.AudioContext || window.webkitAudioContext)(); node = ctx.createAnalyser(); ctx.createMediaElementSource(src).connect(node); node.connect(ctx.destination); EARS.set(src, node); src.addEventListener("play", () => ctx.resume()); } }
+    if (!node || !node.getByteTimeDomainData) throw new TypeError("[shaderfield] unknown signal: " + src);
+    const b = new Uint8Array(node.fftSize); let v = 0; return { get: () => { node.getByteTimeDomainData(b); let s = 0; for (const x of b) s += (x - 128) * (x - 128); const n = clamp(Math.sqrt(s / b.length) / 128 * 3.2); v = n > v ? n : lerp(v, n, 0.12); return v; }, off() {} };
+  };
+
+  // Every helper is handed out through steer(). One-time effects return a promise with playback controls; effects that
+  // keep going return stop(), with the same controls that make sense for it
+  let SCOPE = null;
+  const steer = (fn) => (...args) => {
+    const last = args.length - 1; if (isPlain(args[last])) args[last] = feel(args[last]);
+    const c = new Clock(), snap = shot(args), start = () => fn(...args), scope = SCOPE, r = c.calm(() => { c.zero = c.turned = c.at; return inside(c, start); });
+    const base = { pause: () => c.pause(), play: () => c.play(), seek: (t) => c.seek(t) };
+    const props = { paused: { get: () => c.paused }, speed: { get: () => c.rate, set: (v) => { c.sync(); c.rate = +v; c.wake(); } }, time: { get: () => c.want ?? c.time, set: (t) => { c.seek(t); } } };
+    const give = (to, more) => { for (const k in more) if (!(k in to) || to instanceof Promise) Object.defineProperty(to, k, { value: more[k], configurable: true, writable: true }); for (const k in props) if (!(k in to)) Object.defineProperty(to, k, { ...props[k], configurable: true }); return to; };
+    if (typeof r === "function") { props.speed.set = (v) => { c.sync(); c.rate = Math.max(0, +v); c.wake(); }; if (scope) scope.push(() => { r(); snap && snap(); }); return give(r, base); }
+    if (!r || typeof r.then !== "function") return r;
+    let ok, no, muted = false; const out = new Promise((a, b) => { ok = a; no = b; });
+    const watch = (p) => { const g = c.gen; p.then(v => { if (c.gen !== g) return; c.over = true; c.end = c.at - c.zero; c.q = []; muted || ok(v); }, e => { if (c.gen === g) no(e); }); };
+    c.snap = snap; if (snap) c.again = () => watch(start()); watch(r);
+    const measure = async () => { if (c.end == null) { const t = c.time; muted = true; await c.seek(Infinity); await c.seek(t); muted = false; } return c.end; };
+    const more = { ...base,
+      reverse: () => { c.sync(); c.rate = -Math.abs(c.rate || 1); return new Promise(res => { c.home = res; c.paused = false; c.mark = wall(); c.wake(); }); },
+      finish: () => c.seek(Infinity).then(() => out), measure,
+      cancel: () => { c.kill(); snap && snap(); ok(); },
+      follow: (src, o = {}) => { c.pause(); const s = signal(src, o.target || roots(args)); let was = -1, on = true; const step = () => { if (!on) return; const v = clamp(s.get()); if (Math.abs(v - was) > 1e-4) { was = v; out.progress = v; } frame(step); }; step(); const stop = () => { on = false; s.off(); }; if (scope) scope.push(stop); return stop; } };
+    props.duration = { get: () => c.end }; props.progress = { get: () => (c.end ? clamp((c.want ?? c.time) / c.end) : c.over ? 1 : 0), set: (p) => { const my = (c.ask = {}); measure().then(d => { if (c.ask === my) c.seek(clamp(p) * d); }); } };
+    if (scope) scope.push(more.cancel); return give(out, more);
+  };
+  const roots = (args) => args.find(isEl) || document.documentElement;
+
+  // Scope: everything started inside setup stops together, and the elements go back to how they were. It can follow the screen size
+  function scope(root, setup, o = {}) {
+    if (typeof root === "function") { o = setup || {}; setup = root; root = document; } root = typeof root === "string" ? document.querySelector(root) : root;
+    let bag = null, on = true; const asks = Object.entries(o.media || {}).map(([k, q]) => [k, matchMedia(q)]), when = o.when ? matchMedia(o.when) : null;
+    const within = (f) => { const was = SCOPE; SCOPE = bag; try { return f(); } finally { SCOPE = was; } };
+    const clear = () => { if (!bag) return; const b = bag; bag = null; b.reverse().forEach(f => { try { f(); } catch (e) { console.error("[shaderfield]", e); } }); };
+    const start = () => { clear(); if (!on || (when && !when.matches)) return; bag = []; const media = Object.fromEntries(asks.map(([k, q]) => [k, q.matches])); const end = within(() => setup({ root, media, ...media, $: (q) => root.querySelector(q), $$: (q) => [...root.querySelectorAll(q)], on: (t, ev, f) => { bag && bag.push(listen(typeof t === "string" ? root.querySelector(t) : t, { [ev]: (e) => within(() => f(e)) })); }, add: (f) => { bag ? bag.push(f) : f(); }, run: (f) => (bag ? within(f) : undefined) })); if (typeof end === "function") bag.push(end); };
+    const qs = [...asks.map(a => a[1]), ...(when ? [when] : [])]; qs.forEach(q => q.addEventListener("change", start)); start();
+    const stop = () => { on = false; qs.forEach(q => q.removeEventListener("change", start)); clear(); }; stop.stop = stop; stop.refresh = start; Object.defineProperty(stop, "active", { get: () => !!bag }); if (SCOPE) SCOPE.push(stop); return stop;
+  }
+
+  // Stagger: delays for a list or a grid, by distance from a starting place. Give it to any helper that takes stagger
+  const stagger = (step = 0.05, o = {}) => {
+    const memo = {}; return (i, n) => {
+      const m = memo[n] || (memo[n] = (() => {
+        const from = { start: "first", end: "last" }[o.from] || (o.from ?? "first"), C = o.grid ? o.grid[0] : n, W = Math.min(C, n) - 1, H = o.grid ? Math.max(o.grid[1] || 1, Math.ceil(n / C)) - 1 : 0, at = (k) => [k % C, Math.floor(k / C)];
+        const [ox, oy] = typeof from === "number" ? at(from) : from === "last" ? [W, H] : from === "first" ? [0, 0] : [W / 2, H / 2]; let d = Array.from({ length: n }, (_, k) => { const [x, y] = at(k), ex = Math.min(x, W - x), ey = Math.min(y, H - y); return from === "edges" ? Math.min(W ? ex : ey, H ? ey : ex) : Math.hypot(x - ox, y - oy); });
+        if (from === "random") d = shuffle(n, o.seed ?? 7); const top = Math.max(...d, 1e-6); return d.map(v => (o.start || 0) + (o.ease ? (EZ[o.ease] || o.ease)(v / top) * top : v) * step);
+      })()); return m[i] ?? 0;
+    };
+  };
+
+  // Spring: a number, or a list of them, that chases its goal and keeps its speed when the goal changes
+  const spring = (from, fn, o = {}) => {
+    const list = Array.isArray(from), arr = (v) => (Array.isArray(v) ? v : [v]); let cur = arr(from); o = feel(o); if (o.frequency === undefined) delete o.frequency;
+    const s = springs(cur, (x) => { cur = [...x]; fn && fn(list ? cur : cur[0]); }, o), out = { to: (v) => s.to(arr(v)), set: (v) => s.at(arr(v)), push: (v) => s.push(arr(v)), stop: () => s.stop() }; Object.defineProperty(out, "value", { get: () => (list ? cur : cur[0]) }); if (SCOPE) SCOPE.push(out.stop); return out;
+  };
+
+  // Move: an element travels by x and y, straight or along an arc
+  function move(el, to, o = {}) {
+    const p = (getComputedStyle(el).translate || "none").split(" ").map(parseFloat), x0 = p[0] || 0, y0 = p[1] || 0, way = bow(x0, y0, to.x ?? x0, to.y ?? y0, o.arc), d = o.duration ?? 0.8, dl = o.delay || 0, ez = typeof o.ease === "function" ? o.ease : EZ[o.ease || "inOut"];
+    return run(dl + d, t => { const [x, y, q] = way(ez(clamp((t - dl) / d))); el.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`; el.style.rotate = Math.abs(q) > 0.004 ? q.toFixed(2) + "deg" : ""; });
+  }
+
+  const HELPERS = { typeIn, curtain, revealWords, springFollow, rise, lineRise, cycleWords, cut, typeLines, countUp, tick, bars, focusCard, pressable, signalBars, tabMorph, maskedScroll, iris, drawFrame, drawLine, stripes, cameraPush, flash, radialReveal, penTrail, underlayReveal, typeSwap, rollWords, solve, lyricFlow, bracketHop, colorIndex, discStack, pop, shock, spectrumRing, shine, typingDots, bracketCursor, glowText, neonType, focusPull, trackIn, clickCursor, scanBeam, wire, glowHub, traceBorder, pickFocus, lockClick, pushThrough, glyphWrite, slamIn, kinetic, splitTone, colorWave, converge, slotRoll, captions, wordTrail, marquee, underlineCycle, pillWords, squareReveal, centerSplit, typewriter, ruleList, strike, odometer, toastStack, dotMorph, coverflow, cardDrift, morph, flipCard, progressButton, liveFeed, faceScan, coinPill, streak, nodeMap, dragSwap, waveform, promptSend, swatches, tilePop, timeline, flickerIn, candles, toggle, stepList, photoFlicker, blinds, columnWipe, blockWipe, doors, beamWipe, markExpand, circleFlood, runway, whip, circleSweep, cameraPath, squeeze, ignite, tiltGlare, cardFan, avatarLift, arrowOpen, digitPop, stateSwap, iconSwap, checkDraw, likeBurst, errorShake, inputDissolve, toast, skeleton, menuMorph, gooeyMenu, confetti, organicShimmer, move, play, loop: loopFx };
+  const motion = { ease: EZ, TYPE_MODES: Object.keys(TYPE_MODES), spring, stagger };
+  for (const k in HELPERS) motion[k] = steer(HELPERS[k]);
+  const scoped = (el, o) => { const f = mount(el, o); if (SCOPE) SCOPE.push(() => f.destroy()); return f; };
+  window.Shaderfield = { version: "3.0.0", textPanel, EFFECTS, ORDER, STYLES, PALETTES, Field, mount: scoped, scope, css, motion };
 })();
