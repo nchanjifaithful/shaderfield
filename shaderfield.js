@@ -2220,9 +2220,13 @@ outColor=vec4(c/12.0,1.0);}`;
     camJib: ["Jib", "Swings up on an arc and settles level.", (u, a) => [0.1 * a * Math.sin(u * 3.1416), 0.18 * a * (1 - u), 1.45, 0.05 * a * Math.sin(u * 3.1416), 0, 0.25 * a * (1 - u)]],
     camOrbit: ["Orbit", "Circles the subject without stopping.", (u, a, t, w) => [0.03 * a * Math.cos(w), 0.02 * a * Math.sin(w), 1.4, 0, 0.32 * a * Math.sin(w), 0.2 * a * Math.cos(w)], { spin: true }],
     camDutch: ["Dutch Angle", "Tips the horizon and holds it, for unease.", (u, a) => [0, 0, 1.12 + 0.4 * u * Math.min(1, Math.abs(a)), 0.3 * a * u]],
+    camCrashZoom: ["Crash Zoom", "A sudden hard zoom that overshoots a little.", (u, a, t, w, r) => { const k = Math.min(1, Math.max(0, (r - 0.4) / 0.09)), e = k >= 1 ? 1 + 0.06 * Math.exp(-(r - 0.49) * 40) * Math.cos((r - 0.49) * 90) : k * k; return [0, 0, zoomBy(a, e, 1.1)]; }, { blur: 2, ping: 0 }],
+    camYoyoZoom: ["Yo-yo Zoom", "Zooms in and springs back again and again.", (u, a, t, w) => [0, 0, 1.05 * zoomBy(a, 0.5 - 0.5 * Math.cos(w * 2), 0.4)], { spin: true }],
     camWhipPan: ["Whip Pan", "A pan so fast that the picture smears, then stops dead.", (u, a, t, w, r) => { const k = Math.min(1, Math.max(0, (r - 0.4) / 0.14)), e = k * k * (3 - 2 * k); return [2 * a * e, 0, 1.12, 0, 0, 0]; }, { blur: 3, ping: 0 }],
+camWhipTilt: ["Whip Tilt", "A tilt so fast that the picture smears upwards, then stops dead.", (u, a, t, w, r) => { const k = Math.min(1, Math.max(0, (r - 0.4) / 0.14)), e = k * k * (3 - 2 * k); return [0, -2 * a * e, 1.12, 0, 0, 0]; }, { blur: 3, ping: 0 }],
     camEarthZoom: ["Earth Zoom", "Falls from very far away, turning, until the picture fills the frame.", (u, a, t, w, r) => { const k = Math.pow(1 - Math.min(1, r / 0.75), 2.2); return [0, 0, 1.02 / (1 + 7 * Math.abs(a) * k), 1.4 * a * k]; }, { ping: 0, blur: 1.5, empty: 1 }],
     camWiggle: ["Wiggle", "Steps between two viewpoints, like a lenticular print.", (u, a, t) => { const s = [-1, 0, 1, 0][Math.floor(t * 8 + 1e-6) % 4] * a; return [0.012 * s, 0, 1.12, 0, 0.07 * s, 0, 1.12 + 0.02 * s]; }, { spin: true, blur: 0 }],
+    camFloat: ["Float", "A slow, weightless drift in every direction.", (u, a, t, w) => [0.05 * a * Math.sin(w), 0.05 * a * Math.sin(w * 2 + 1), 1.25, 0.05 * a * Math.sin(w + 2), 0.08 * a * Math.cos(w), 0.08 * a * Math.sin(w + 1)], { spin: true }],
   };
   for (const id in CAMERA) {
     const [name, desc, pose, o = {}] = CAMERA[id];

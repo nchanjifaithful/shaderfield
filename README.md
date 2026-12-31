@@ -17,7 +17,7 @@
 ## Overview
 
 - **31 shaders.** GLSL fields, text and glyph shaders, particles, Canvas 2D scenes and an optional 3D glass add-on. Each has its own parameters, palettes, cursor interaction, PNG export and video recording.
-- **21 styles.** Dither, ASCII, engraving and 9 other treatments, plus camera moves, for your own image, video or text, or for any of the shaders.
+- **25 styles.** Dither, ASCII, engraving and 9 other treatments, plus camera moves, for your own image, video or text, or for any of the shaders.
 - **168 motion effects.** Text entrances, interface micro-motion, scene transitions and light, all on plain DOM elements.
 - **Three ways to use it.** A `<shader-field>` HTML element for websites, a frame-accurate `render(t)` API for video tools, and a ready-made prompt for AI coding agents.
 
