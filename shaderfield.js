@@ -2259,7 +2259,49 @@ camWhipTilt: ["Whip Tilt", "A tilt so fast that the picture smears upwards, then
     };
   }
 
-  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso", "stained", "sumi", ...Object.keys(CAMERA)];
+  // ── Colour grades: one grading stage, one recipe per look ──
+  const F_GRADE = STYLE_HEAD + `
+uniform float uMix; uniform vec3 uShadow; uniform vec3 uLight; uniform vec3 uGain; uniform vec4 uTone4; uniform vec4 uFx; uniform float uMode; uniform float uSeed; uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2; uniform float uCompare;
+vec3 heat(float x){return clamp(vec3(1.5*x-0.2+0.35*sin(x*3.1416),2.1*x-0.95,x<0.5?sin(x*6.2832)*0.75:(x-0.72)*3.4),0.0,1.0);}
+void main(){vec2 f=vec2(vUv.x,1.0-vUv.y)*uRes;vec3 o=src(f,1.0),c=o;
+float g=uFx.z>0.0?(h21(floor(f/max(1.0,uPx))+uSeed*13.0)-0.5)*uFx.z:0.0;
+if(uFx.x>0.0){vec3 b=vec3(0.0);for(int i=0;i<10;i++){float a=float(i)*2.399963;float r=sqrt((float(i)+0.5)/10.0)*uRes.y*0.035;vec3 s=src(f+vec2(cos(a),sin(a))*r,uRes.y*0.012);b+=max(s-0.55,0.0);}c+=b*0.1*uFx.x*uLight*1.3;}
+c=pow(max(c*uGain,0.0),vec3(uTone4.x));c=(c-0.5)*uTone4.y+0.5;float l=lum(c);c=mix(vec3(l),c,uTone4.z);
+c+=(uShadow-0.5)*(1.0-smoothstep(0.0,0.6,l))+(uLight-0.5)*smoothstep(0.35,1.0,l);c=mix(c,vec3(0.5),uTone4.w*0.35)+uTone4.w*0.02;
+if(uMode>0.5&&uMode<1.5){float k=smoothstep(0.0,1.0,l);c=k<0.5?mix(uC0,uC1,k*2.0):mix(uC1,uC2,k*2.0-1.0);}
+else if(uMode>1.5&&uMode<2.5){c=heat(clamp(l,0.0,1.0));}
+else if(uMode>2.5&&uMode<3.5){float gr=lum(src(f,1.0));c=vec3(0.06,1.0,0.28)*(pow(gr,1.15)*1.1+0.03);c*=0.86+0.14*sin(f.y/uPx*2.1);}
+else if(uMode>3.5&&uMode<4.5){float e=2.0*uPx;float d=length(vec2(lum(src(f+vec2(e,0.0),e))-lum(src(f-vec2(e,0.0),e)),lum(src(f+vec2(0.0,e),e))-lum(src(f-vec2(0.0,e),e))));c=vec3(0.5,0.78,1.0)*(pow(1.0-l,1.8)*0.75+d*1.6);}
+else if(uMode>4.5&&uMode<5.5){float gn=smoothstep(0.0,0.22,o.g-max(o.r,o.b)*0.85);c=mix(c,vec3(o.g*1.25+0.15,o.g*0.42,o.g*0.6),gn);}
+else if(uMode>5.5){float k=1.0-abs(2.0*l-1.0)*1.15;c=mix(vec3(l),vec3(k),0.88);}
+vec2 v=f/uRes-0.5;c*=1.0-uFx.y*smoothstep(0.25,0.85,length(v)*1.15);c+=g;
+if(uFx.w>0.0){float s=smoothstep(0.55,0.0,abs(v.x*0.8+v.y*0.35-0.55+0.12*sin(uT*0.4)));c=1.0-(1.0-clamp(c,0.0,1.0))*(1.0-vec3(1.0,0.42,0.12)*s*uFx.w);}
+float side=step(f.x,mix(-1.0,uM.x,uM.z*uCompare));c=mix(mix(o,c,uMix),o,side);c=mix(c,vec3(1.0),uM.z*uCompare*(1.0-smoothstep(0.0,uPx,abs(f.x-uM.x)))*0.8);
+outColor=vec4(clamp(c,0.0,1.0),1.0);}`;
+  // id: [name, description, recipe]. g gamma, c contrast, s saturation, f fade, sh / li shadow and light tint (0.5 is neutral), gain, h halation, v vignette, n grain, k light leak, m mode, pal
+  const GRADES = {
+    gradeTealOrange: ["Teal and Orange", "Cool shadows against warm skin and light.", { c: 1.12, s: 1.15, sh: [0.42, 0.53, 0.58], li: [0.6, 0.52, 0.42], v: 0.3 }],
+    gradeBleach: ["Bleach Bypass", "Silver left in the film: harsh contrast and little colour.", { c: 1.45, s: 0.35, n: 0.08, v: 0.3 }],
+    gradeNight: ["Day for Night", "Daylight turned into moonlit night.", { g: 1.5, c: 1.1, s: 0.45, gain: [0.5, 0.68, 1.05], v: 0.6 }],
+    gradeWarm: ["Warm Amber", "Low sun: golden lights and brown shadows.", { c: 1.05, s: 1.08, gain: [1.14, 1, 0.76], li: [0.56, 0.52, 0.42], h: 0.5 }],
+    gradeSplit: ["Split Tone", "One colour in the shadows and another in the lights.", { c: 1.08, s: 0.25, sh: [0.46, 0.44, 0.62], li: [0.6, 0.53, 0.42] }],
+    gradeSepia: ["Sepia", "Brown and cream, like a portrait from 1900.", { m: 1, pal: [[0.1, 0.06, 0.03], [0.55, 0.38, 0.24], [0.98, 0.92, 0.8]], v: 0.4, n: 0.06 }],
+    gradeInfrared: ["Infrared", "Greens turn pink and skies go dark.", { c: 1.15, s: 0.9, m: 5, h: 0.6 }],
+    gradeThermal: ["Thermal Camera", "Brightness read as heat, from violet to white.", { m: 2 }],
+    gradeSolar: ["Solarise", "Midtones flip, as if the print saw light too early.", { m: 6, c: 1.1 }],
+  };
+  for (const id in GRADES) {
+    const [name, desc, q] = GRADES[id];
+    EFFECTS[id] = {
+      name, from: "Colour grade", cat: "Style", group: "Grade", kind: "GLSL", gl2: true, res: 1, palette: q.own ? "synth" : "ember", palettes: q.own ? undefined : ["ember"], over: "horizon", desc,
+      hint: "Move to compare with the original",
+      params: styleParams([P("mix", "Strength", 0, 1, 0.01, 1), P("grain", "Grain", 0, 0.5, 0.01, q.n || 0), P("vignette", "Vignette", 0, 1.5, 0.01, q.v || 0), P("glow", "Highlight glow", 0, 3, 0.01, q.h || 0), P("leak", "Light leak", 0, 1, 0.01, q.k || 0), P("compare", "Compare at cursor", 0, 1, 1, 1)], { contrast: 1 }),
+      frag: F_GRADE,
+      uniforms: (c, p, e) => { const r = q.pal || (q.own ? (k => [k[0], k[Math.floor(k.length / 2)], k[k.length - 1]])(darkRamp(c.pal)) : [[0, 0, 0], [0.5, 0.5, 0.5], [1, 1, 1]]); return { ...styleBase(c, p, e), uMix: p.mix, uShadow: q.sh || [0.5, 0.5, 0.5], uLight: q.li || [0.5, 0.5, 0.5], uGain: q.gain || [1, 1, 1], uTone4: [q.g || 1, q.c || 1, q.s ?? 1, q.f || 0], uFx: [p.glow, p.vignette, p.grain, p.leak], uMode: q.m || 0, uSeed: Math.floor(c.t * 24 + 1e-6) % 997, uCompare: p.compare, uC0: r[0], uC1: r[1], uC2: r[2] }; },
+    };
+  }
+
+  const STYLES = ["dither", "ascii", "engrave", "halftone", "fluted", "blueprint", "crt", "woodblock", "glitch", "riso", "stained", "sumi", ...Object.keys(CAMERA), ...Object.keys(GRADES)];
 
   // Display order groups related shaders together; anything not listed is appended
   const ORDER = ["current", "fret", "skein", "harmonia", "halo", "thermal", "swirl", "waves", "hearth", "lightsurge", "stage", "aurora", "sparkle", "decrypt", "datawall", "asciify", "sweep", "matrix", "graph", "sand", "blink", "blinkfield", "assemble", "mesh", "filings", "gather", "lattice", "orbits", "globe", "horizon"].filter(id => EFFECTS[id]);
