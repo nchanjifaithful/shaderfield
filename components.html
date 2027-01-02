@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Components: 31 shaders, 37 styles and 168 motion effects | Shaderfield</title>
-<meta name="description" content="Browse, tune and copy 31 live shaders, 37 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<title>Components: 31 shaders, 46 styles and 168 motion effects | Shaderfield</title>
+<meta name="description" content="Browse, tune and copy 31 live shaders, 46 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <link rel="canonical" href="https://shaderfield.pages.dev/components.html">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#09090b">
@@ -15,16 +15,16 @@
 <link rel="manifest" href="./site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shaderfield">
-<meta property="og:title" content="Components: 31 shaders, 37 styles and 168 motion effects | Shaderfield">
-<meta property="og:description" content="Browse, tune and copy 31 live shaders, 37 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<meta property="og:title" content="Components: 31 shaders, 46 styles and 168 motion effects | Shaderfield">
+<meta property="og:description" content="Browse, tune and copy 31 live shaders, 46 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <meta property="og:url" content="https://shaderfield.pages.dev/components.html">
 <meta property="og:image" content="https://shaderfield.pages.dev/assets/social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Shaderfield: live shaders and motion effects for websites and video">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Components: 31 shaders, 37 styles and 168 motion effects | Shaderfield">
-<meta name="twitter:description" content="Browse, tune and copy 31 live shaders, 37 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
+<meta name="twitter:title" content="Components: 31 shaders, 46 styles and 168 motion effects | Shaderfield">
+<meta name="twitter:description" content="Browse, tune and copy 31 live shaders, 46 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.">
 <meta name="twitter:image" content="https://shaderfield.pages.dev/assets/social-preview.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Shaderfield components","url":"https://shaderfield.pages.dev/components.html","isPartOf":{"@type":"WebSite","name":"Shaderfield","url":"https://shaderfield.pages.dev/"}}</script>
 <script src="./support.js"></script>
@@ -33,7 +33,7 @@
 <noscript>
   <main style="max-width:720px;margin:0 auto;padding:48px 24px;font-family:Helvetica,Arial,sans-serif;color:#f2f2f4;background:#09090b">
     <h1>Shaderfield components</h1>
-    <p>Browse, tune and copy 31 live shaders, 37 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.</p>
+    <p>Browse, tune and copy 31 live shaders, 46 styles and 168 motion effects: text entrances, interface motion, scene transitions and light. Each comes with code, an AI prompt and video export.</p>
     <ul>
       <li><a href="./index.html">Home</a></li>
       <li><a href="./components.html">Components: shaders, text, interface, transitions and light</a></li>
@@ -73,9 +73,9 @@ input::placeholder{color:#6f717b;}
   .sf-navs[data-open="true"]{display:flex;flex-direction:column;gap:22px;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain;padding:18px 0 24px;box-sizing:border-box;}
 }
 </style>
-<script src="./shaderfield.js?v=3.3.2"></script>
+<script src="./shaderfield.js?v=3.3.3"></script>
 <script src="./shaderfield-glass.js?v=3.1.0"></script>
-<script src="./shaderfield-demos.js?v=3.3.2"></script>
+<script src="./shaderfield-demos.js?v=3.3.3"></script>
 </helmet>
 <div style="font-family:'Geist',Helvetica,Arial,sans-serif;background:#09090b;color:#f2f2f4;min-height:100vh;overflow-x:clip;">
 
@@ -122,6 +122,12 @@ input::placeholder{color:#6f717b;}
       <div style="display:flex;flex-direction:column;gap:2px;">
         <button onClick="{{ toggle_camera }}" aria-expanded="{{ open_camera }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_camera }});transition:transform .18s;">▸</span><span>Camera moves</span></span><span>{{ cameraCount }}</span></button>
         <sc-for list="{{ cameraNav }}" as="n" hint-placeholder-count="4">
+          <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <button onClick="{{ toggle_grades }}" aria-expanded="{{ open_grades }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 10px 6px;font-family:'Geist Mono',monospace;font-size:11.5px;color:#a4a6b0;" style-hover="color:#7dd3fc;"><span style="display:flex;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#1b1b20;outline:1px solid rgba(242,242,244,0.14);color:#d4d5db;font-size:11px;line-height:1;transform:rotate({{ rot_grades }});transition:transform .18s;">▸</span><span>Colour grades</span></span><span>{{ gradesCount }}</span></button>
+        <sc-for list="{{ gradesNav }}" as="n" hint-placeholder-count="4">
           <button onClick="{{ n.pick }}" style="all:unset;cursor:pointer;display:{{ n.display }};justify-content:space-between;padding:7px 10px;border-radius:6px;font-size:13.5px;background:{{ n.bg }};color:{{ n.color }};" style-hover="color:#7dd3fc;"><span>{{ n.name }}</span><span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#7d7f89;">{{ n.meta }}</span></button>
         </sc-for>
       </div>
@@ -762,7 +768,7 @@ class Component extends DCLogic {
       mtCurtainBg: S.mtFace ? S.curtainColor : "#16161a", mtCurtainInk: S.mtFace ? "#09090b" : ink, mtCurtainWord: S.mtFace ? "After" : "Before",
       curtainBg: S.face ? S.curtainColor : "#16161a", curtainInk: S.face ? "#09090b" : ink, curtainLabel: S.face ? "Scene 02" : "Scene 01", curtainWord: S.face ? "After" : "Before",
     };
-    if (!ready) return { ...base, showShader: "none", heroDock: [], startNav: [], shaderNav: [], styleNav: [], cameraNav: [], sources: [], showSources: "none", textNav: [], uiNav: [], swapsNav: [], simsNav: [], pointerNav: [], statusNav: [], cardsNav: [], controlsNav: [], menusNav: [], typefxNav: [], transNav: [], lightNav: [], mTabs: [], accentSwatches: [], demoTiles: [], showDemo: "none", filters: [], shaderTiles: [], labTags: [], palettes: [], sliders: [], tabs: [], subTabs: [], typeModes: [], propRows: [], apiRows: [], curtainColors: [], code: "", tileType: "flex", tileCurtain: "flex", tileReveal: "flex", tileSpring: "flex", emptyDisplay: "none" };
+    if (!ready) return { ...base, showShader: "none", heroDock: [], startNav: [], shaderNav: [], styleNav: [], cameraNav: [], gradesNav: [], sources: [], showSources: "none", textNav: [], uiNav: [], swapsNav: [], simsNav: [], pointerNav: [], statusNav: [], cardsNav: [], controlsNav: [], menusNav: [], typefxNav: [], transNav: [], lightNav: [], mTabs: [], accentSwatches: [], demoTiles: [], showDemo: "none", filters: [], shaderTiles: [], labTags: [], palettes: [], sliders: [], tabs: [], subTabs: [], typeModes: [], propRows: [], apiRows: [], curtainColors: [], code: "", tileType: "flex", tileCurtain: "flex", tileReveal: "flex", tileSpring: "flex", emptyDisplay: "none" };
     const E = SF.EFFECTS, O = SF.ORDER, e = E[S.effect];
     const num = (i) => String(i + 1).padStart(2, "0");
     const q = S.query.trim().toLowerCase();
@@ -770,7 +776,7 @@ class Component extends DCLogic {
     const navItem = (id, name, meta, show) => ({ name, meta, display: show ? "flex" : "none", pick: () => this.setView(id), bg: S.view === id ? "#1b1b20" : "transparent", color: S.view === id ? "#ffffff" : mute });
     const DEMOS = window.SFDemos || [];
     const ALLM = [...MOTION, ...DEMOS];
-    const STYLE_KEYS = { Camera: "camera" }, styleKey = (id) => STYLE_KEYS[E[id].group] || "styles";
+    const STYLE_KEYS = { Camera: "camera", Grade: "grades" }, styleKey = (id) => STYLE_KEYS[E[id].group] || "styles";
     const Y = SF.STYLES, inGroup = (k) => Y.filter(id => styleKey(id) === k), groupNav = (k) => inGroup(k).map(id => navItem(id, E[id].name, "", (q || !S.closed[k]) && navQ(E[id].name, E[id].desc)));
     const shaderShown = [...O.filter(id => match(E[id].name, E[id].desc, "shaders")), ...Y.filter(id => match(E[id].name, E[id].desc, styleKey(id)))], isStyle = Y.includes(S.effect);
     const motionShown = ALLM.filter(m => match(m.name, m.desc, m.cat));
@@ -800,13 +806,13 @@ class Component extends DCLogic {
       heroOpen: () => this.setView(S.heroId),
       startNav: [navItem("all", "Browse all", String(O.length + Y.length + ALLM.length), true), navItem("install", "Installation", "", true)],
       shaderNav: O.map(id => navItem(id, E[id].name, E[id].kind === "GLSL" ? "GL" : E[id].kind === "WebGL 3D" ? "3D" : "2D", (q || !S.closed.shaders) && navQ(E[id].name, E[id].desc))),
-      styleNav: groupNav("styles"), styleCount: String(inGroup("styles").length), cameraNav: groupNav("camera"), cameraCount: String(inGroup("camera").length),
+      styleNav: groupNav("styles"), styleCount: String(inGroup("styles").length), cameraNav: groupNav("camera"), cameraCount: String(inGroup("camera").length), gradesNav: groupNav("grades"), gradesCount: String(inGroup("grades").length),
       showSources: on(isStyle, "flex"), sourceName: S.source === "file" ? S.fileName : (SOURCES.find(s => s[0] === S.source) || SOURCES[0])[1],
       sources: isStyle ? [...SOURCES.map(([id, label]) => [id, label, () => this.setSource(id)]), ["file", "Your file…", () => this.openFile()]].map(([id, label, pick]) => ({ label, pick, on: S.source === id ? "true" : "false", border: S.source === id ? ink : "rgba(242,242,244,0.2)", color: S.source === id ? ink : mute })) : [],
-      labCat: isStyle ? { camera: "Camera moves", styles: "Styles" }[styleKey(S.effect)] : "Shaders", goLabCat: () => this.goCat(isStyle ? styleKey(S.effect) : "shaders"),
+      labCat: isStyle ? { camera: "Camera moves", grades: "Colour grades", styles: "Styles" }[styleKey(S.effect)] : "Shaders", goLabCat: () => this.goCat(isStyle ? styleKey(S.effect) : "shaders"),
       textNav: catNav("Text"), uiNav: catNav("Interface"), swapsNav: catNav("Picture swaps"), swapsCount: String(ALLM.filter(m => m.cat === "Picture swaps").length), simsNav: catNav("Simulations"), simsCount: String(ALLM.filter(m => m.cat === "Simulations").length), pointerNav: catNav("Pointer"), pointerCount: String(ALLM.filter(m => m.cat === "Pointer").length), statusNav: catNav("Status"), statusCount: String(ALLM.filter(m => m.cat === "Status").length), cardsNav: catNav("Cards"), cardsCount: String(ALLM.filter(m => m.cat === "Cards").length), controlsNav: catNav("Controls"), controlsCount: String(ALLM.filter(m => m.cat === "Controls").length), menusNav: catNav("Menus"), menusCount: String(ALLM.filter(m => m.cat === "Menus").length), typefxNav: catNav("Type effects"), typefxCount: String(ALLM.filter(m => m.cat === "Type effects").length), transNav: catNav("Transitions"), lightNav: catNav("Light"), lightCount: String(ALLM.filter(m => m.cat === "Light").length),
       shaderCount: String(O.length), textCount: String(ALLM.filter(m => m.cat === "Text").length), uiCount: String(ALLM.filter(m => m.cat === "Interface").length), transCount: String(ALLM.filter(m => m.cat === "Transitions").length),
-      filters: [["all", "All", O.length + Y.length + ALLM.length], ["shaders", "Shaders", O.length], ["styles", "Styles", inGroup("styles").length], ["camera", "Camera moves", inGroup("camera").length], ...CATS.map(c => [c, c, ALLM.filter(m => m.cat === c).length])].map(([k, n, c]) => ({ name: n, count: String(c), pick: () => this.setState({ filter: k }), bg: S.filter === k ? ink : "transparent", color: S.filter === k ? "#09090b" : ink })),
+      filters: [["all", "All", O.length + Y.length + ALLM.length], ["shaders", "Shaders", O.length], ["styles", "Styles", inGroup("styles").length], ["camera", "Camera moves", inGroup("camera").length], ["grades", "Colour grades", inGroup("grades").length], ...CATS.map(c => [c, c, ALLM.filter(m => m.cat === c).length])].map(([k, n, c]) => ({ name: n, count: String(c), pick: () => this.setState({ filter: k }), bg: S.filter === k ? ink : "transparent", color: S.filter === k ? "#09090b" : ink })),
       demoTiles: DEMOS.map(d => ({ name: d.name, cat: d.cat, desc: d.desc, display: motionShown.includes(d) ? "flex" : "none", ref: this.demoTileRef(d), open: () => this.setView(d.id), hover: () => this.hoverTile(d.id) })),
       demoRef: this.demoRef, showDemo: on(!!demo, "flex"), demoName: demo ? demo.name : "", demoCat: demo ? demo.cat : "", demoDesc: demo ? demo.desc : "", demoFrom: demo ? demo.from : "", demoCode: demo ? this.shown(demo, demo.code) : "",
       replayDemo: () => demo && this.mountDemo(demo.id),
@@ -833,6 +839,7 @@ class Component extends DCLogic {
       open_shaders: S.closed.shaders ? "false" : "true", rot_shaders: S.closed.shaders ? "0deg" : "90deg", toggle_shaders: () => this.setState(s => ({ closed: { ...s.closed, shaders: !s.closed.shaders } })),
       open_styles: S.closed.styles ? "false" : "true", rot_styles: S.closed.styles ? "0deg" : "90deg", toggle_styles: () => this.setState(s => ({ closed: { ...s.closed, styles: !s.closed.styles } })),
       open_camera: S.closed.camera ? "false" : "true", rot_camera: S.closed.camera ? "0deg" : "90deg", toggle_camera: () => this.setState(s => ({ closed: { ...s.closed, camera: !s.closed.camera } })),
+      open_grades: S.closed.grades ? "false" : "true", rot_grades: S.closed.grades ? "0deg" : "90deg", toggle_grades: () => this.setState(s => ({ closed: { ...s.closed, grades: !s.closed.grades } })),
       open_text: S.closed.text ? "false" : "true", rot_text: S.closed.text ? "0deg" : "90deg", toggle_text: () => this.setState(s => ({ closed: { ...s.closed, text: !s.closed.text } })),
       open_ui: S.closed.ui ? "false" : "true", rot_ui: S.closed.ui ? "0deg" : "90deg", toggle_ui: () => this.setState(s => ({ closed: { ...s.closed, ui: !s.closed.ui } })),
       open_swaps: S.closed.swaps ? "false" : "true", rot_swaps: S.closed.swaps ? "0deg" : "90deg", toggle_swaps: () => this.setState(s => ({ closed: { ...s.closed, swaps: !s.closed.swaps } })),

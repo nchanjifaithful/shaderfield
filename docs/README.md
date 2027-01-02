@@ -7,6 +7,7 @@ Every shader, style and motion effect in Shaderfield has its own page with a des
 - [Shaders](#shaders) · 31
 - [Styles](#styles) · 12
 - [Camera moves](styles/camera.md) · 25
+- [Colour grades](styles/grades.md) · 9
 - [Motion effects](#motion-effects) · 168
   - [Text](#text) · 36
   - [Type effects](#type-effects) · 4
@@ -162,6 +163,10 @@ A style is applied to something else: an image, a video, text, or any shader abo
 ### Camera moves
 
 [All 25 camera moves](styles/camera.md), with their IDs and parameters.
+
+### Colour grades
+
+[All 9 colour grades](styles/grades.md), with their IDs and parameters.
 
 ## Motion effects
 
